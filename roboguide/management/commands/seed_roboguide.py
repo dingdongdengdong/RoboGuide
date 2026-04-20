@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from roboguide.models import (
     Topic, YouTubeChannel, GitHubProject, RolePath, Problem, StudyPlan,
-    StudyPlanItem, Badge, Quest, DailyChallenge
+    StudyPlanItem, Badge, Quest, DailyChallenge, Avatar, SkillNode, UserSkillNode
 )
 from django.utils import timezone
 from datetime import date
@@ -17,6 +17,8 @@ class Command(BaseCommand):
         self.seed_roles()
         self.seed_problems()
         self.seed_study_plans()
+        self.seed_avatars()
+        self.seed_skill_trees()
         self.seed_badges()
         self.seed_quests()
         self.seed_daily_challenges()
@@ -86,12 +88,12 @@ class Command(BaseCommand):
     def seed_roles(self):
         RolePath.objects.all().delete()
         roles = [
-            {'name': 'CS & Software Engineer (Robotics)', 'slug': 'cs-software-robotics', 'description': 'Build the brain of robots. Focus on middleware, algorithms, software architecture, and system integration.', 'icon': 'code', 'skills': ['C++/Python', 'ROS2', 'Real-time Systems', 'Software Architecture', 'Linux'], 'color': 'cyan', 'difficulty': 'intermediate'},
-            {'name': 'Computer Vision Engineer (Robotics)', 'slug': 'cv-robotics', 'description': 'Give robots eyes. Focus on perception, object detection, SLAM, and sensor fusion.', 'icon': 'eye', 'skills': ['OpenCV', 'PyTorch/TensorFlow', 'Camera Models', 'SLAM', 'Sensor Fusion'], 'color': 'purple', 'difficulty': 'advanced'},
-            {'name': 'AI / Deep Learning Researcher', 'slug': 'ai-researcher', 'description': 'Push the boundaries of robot intelligence. Focus on RL, imitation learning, and foundation models.', 'icon': 'brain', 'skills': ['PyTorch', 'Reinforcement Learning', 'Transformers', 'Python', 'Math'], 'color': 'emerald', 'difficulty': 'advanced'},
-            {'name': 'Electronics & Embedded Engineer', 'slug': 'electronics-robotics', 'description': 'Build the nervous system. Focus on microcontrollers, motor control, PCBs, and low-level programming.', 'icon': 'cpu', 'skills': ['C/C++', 'Embedded Linux', 'PCB Design', 'Motor Control', 'RTOS'], 'color': 'orange', 'difficulty': 'intermediate'},
-            {'name': 'Simulation & Digital Twin Engineer', 'slug': 'simulation-engineer', 'description': 'Build virtual worlds for robots. Focus on physics simulators, NVIDIA Isaac Sim, and synthetic data.', 'icon': 'box', 'skills': ['Isaac Sim/Gazebo', 'Python', '3D Modeling', 'Physics Engines', 'USD'], 'color': 'blue', 'difficulty': 'beginner'},
-            {'name': 'Mechatronics & Hardware Builder', 'slug': 'mechatronics-builder', 'description': 'Design and build physical robots. Focus on mechanics, 3D printing, actuators, and rapid prototyping.', 'icon': 'wrench', 'skills': ['CAD/3D Printing', 'Arduino/Raspberry Pi', 'Actuators', 'Mechanical Design', 'Rapid Prototyping'], 'color': 'red', 'difficulty': 'beginner'},
+            {'name': 'CS & Software Engineer (Robotics)', 'slug': 'cs-software-robotics', 'description': 'Build the brain of robots. Focus on middleware, algorithms, software architecture, and system integration.', 'icon': 'code', 'skills': ['C++/Python', 'ROS2', 'Real-time Systems', 'Software Architecture', 'Linux'], 'color': 'cyan', 'difficulty': 'intermediate', 'job_titles': ['Robotics Software Engineer', 'ROS Developer', 'Autonomy Engineer', 'Robotics Systems Engineer'], 'salary_range': '$110K - $180K'},
+            {'name': 'Computer Vision Engineer (Robotics)', 'slug': 'cv-robotics', 'description': 'Give robots eyes. Focus on perception, object detection, SLAM, and sensor fusion.', 'icon': 'eye', 'skills': ['OpenCV', 'PyTorch/TensorFlow', 'Camera Models', 'SLAM', 'Sensor Fusion'], 'color': 'purple', 'difficulty': 'advanced', 'job_titles': ['Perception Engineer', 'Computer Vision Engineer', 'SLAM Engineer', 'Robotics Perception Scientist'], 'salary_range': '$120K - $200K'},
+            {'name': 'AI / Deep Learning Researcher', 'slug': 'ai-researcher', 'description': 'Push the boundaries of robot intelligence. Focus on RL, imitation learning, and foundation models.', 'icon': 'brain', 'skills': ['PyTorch', 'Reinforcement Learning', 'Transformers', 'Python', 'Math'], 'color': 'emerald', 'difficulty': 'advanced', 'job_titles': ['Robotics AI Researcher', 'ML Engineer (Robotics)', 'Research Scientist', 'Robot Learning Engineer'], 'salary_range': '$130K - $250K'},
+            {'name': 'Electronics & Embedded Engineer', 'slug': 'electronics-robotics', 'description': 'Build the nervous system. Focus on microcontrollers, motor control, PCBs, and low-level programming.', 'icon': 'cpu', 'skills': ['C/C++', 'Embedded Linux', 'PCB Design', 'Motor Control', 'RTOS'], 'color': 'orange', 'difficulty': 'intermediate', 'job_titles': ['Embedded Systems Engineer', 'Hardware Engineer', 'FPGA Engineer', 'Robotics Electronics Engineer'], 'salary_range': '$100K - $170K'},
+            {'name': 'Simulation & Digital Twin Engineer', 'slug': 'simulation-engineer', 'description': 'Build virtual worlds for robots. Focus on physics simulators, NVIDIA Isaac Sim, and synthetic data.', 'icon': 'box', 'skills': ['Isaac Sim/Gazebo', 'Python', '3D Modeling', 'Physics Engines', 'USD'], 'color': 'blue', 'difficulty': 'beginner', 'job_titles': ['Simulation Engineer', 'Digital Twin Engineer', 'Synthetic Data Engineer', 'Robotics Test Engineer'], 'salary_range': '$105K - $175K'},
+            {'name': 'Mechatronics & Hardware Builder', 'slug': 'mechatronics-builder', 'description': 'Design and build physical robots. Focus on mechanics, 3D printing, actuators, and rapid prototyping.', 'icon': 'wrench', 'skills': ['CAD/3D Printing', 'Arduino/Raspberry Pi', 'Actuators', 'Mechanical Design', 'Rapid Prototyping'], 'color': 'red', 'difficulty': 'beginner', 'job_titles': ['Mechatronics Engineer', 'Robotics Technician', 'Mechanical Designer', 'Prototype Engineer'], 'salary_range': '$90K - $155K'},
         ]
         for r in roles:
             RolePath.objects.create(**r)
@@ -460,6 +462,143 @@ class Command(BaseCommand):
                     pass
 
         self.stdout.write(f'Created {len(plans)} study plans')
+
+    def seed_avatars(self):
+        Avatar.objects.all().delete()
+        avatars = [
+            {'name': 'Default Bot', 'slug': 'default-bot', 'style': 'robot', 'color_primary': '#00f0ff', 'color_secondary': '#b829f7', 'svg_data': '🤖', 'unlock_xp': 0, 'unlock_level': 1, 'is_default': True},
+            {'name': 'Cyber Ninja', 'slug': 'cyber-ninja', 'style': 'ninja', 'color_primary': '#ff4757', 'color_secondary': '#2f3542', 'svg_data': '🥷', 'unlock_xp': 200, 'unlock_level': 1, 'is_default': False},
+            {'name': 'Space Explorer', 'slug': 'space-explorer', 'style': 'astronaut', 'color_primary': '#3742fa', 'color_secondary': '#ffffff', 'svg_data': '👨‍🚀', 'unlock_xp': 500, 'unlock_level': 2, 'is_default': False},
+            {'name': 'Quantum Scholar', 'slug': 'quantum-scholar', 'style': 'scientist', 'color_primary': '#b829f7', 'color_secondary': '#ffd700', 'svg_data': '👩‍🔬', 'unlock_xp': 1000, 'unlock_level': 3, 'is_default': False},
+            {'name': 'Mech Warrior', 'slug': 'mech-warrior', 'style': 'mecha', 'color_primary': '#ff9f43', 'color_secondary': '#2f3542', 'svg_data': '🦾', 'unlock_xp': 2000, 'unlock_level': 5, 'is_default': False},
+            {'name': 'Drone Pilot', 'slug': 'drone-pilot', 'style': 'pilot', 'color_primary': '#00ff88', 'color_secondary': '#00f0ff', 'svg_data': '🚁', 'unlock_xp': 3000, 'unlock_level': 7, 'is_default': False},
+            {'name': 'AI Overlord', 'slug': 'ai-overlord', 'style': 'ai', 'color_primary': '#ff4757', 'color_secondary': '#ffd700', 'svg_data': '🧠', 'unlock_xp': 5000, 'unlock_level': 10, 'is_default': False},
+            {'name': 'Vision Master', 'slug': 'vision-master', 'style': 'cv', 'color_primary': '#b829f7', 'color_secondary': '#00f0ff', 'svg_data': '👁️', 'unlock_xp': 4000, 'unlock_level': 8, 'is_default': False},
+        ]
+        for a in avatars:
+            Avatar.objects.create(**a)
+        self.stdout.write(f'Created {len(avatars)} avatars')
+
+    def seed_skill_trees(self):
+        SkillNode.objects.all().delete()
+        UserSkillNode.objects.all().delete()
+
+        # Get roles
+        roles = {r.slug: r for r in RolePath.objects.all()}
+        channels = {c.name: c for c in YouTubeChannel.objects.all()}
+        projects = {p.name: p for p in GitHubProject.objects.all()}
+        problems = {p.slug: p for p in Problem.objects.all()}
+        quests = {q.name: q for q in Quest.objects.all()}
+
+        trees = [
+            {
+                'role_slug': 'cs-software-robotics',
+                'nodes': [
+                    {'name': 'Linux & CLI Basics', 'slug': 'linux-cli', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'cyan', 'xp': 25},
+                    {'name': 'Python for Robotics', 'slug': 'python-robotics', 'node_type': 'skill', 'x': -2, 'y': 1, 'color': 'cyan', 'xp': 50},
+                    {'name': 'C++ Fundamentals', 'slug': 'cpp-fundamentals', 'node_type': 'skill', 'x': 2, 'y': 1, 'color': 'cyan', 'xp': 50},
+                    {'name': 'ROS2 Basics', 'slug': 'ros2-basics-node', 'node_type': 'skill', 'x': 0, 'y': 2, 'color': 'cyan', 'xp': 75, 'prereq_slugs': ['linux-cli']},
+                    {'name': 'ROS2 Pub/Sub', 'slug': 'ros2-pub-sub-node', 'node_type': 'micro_topic', 'x': -1, 'y': 3, 'color': 'cyan', 'xp': 50, 'prereq_slugs': ['ros2-basics-node'], 'problem_slugs': ['ros2-pub-sub-basics']},
+                    {'name': 'ROS2 Services', 'slug': 'ros2-services-node', 'node_type': 'micro_topic', 'x': 1, 'y': 3, 'color': 'cyan', 'xp': 50, 'prereq_slugs': ['ros2-basics-node'], 'problem_slugs': ['ros2-services-actions']},
+                    {'name': 'Gazebo Simulation', 'slug': 'gazebo-sim-node', 'node_type': 'skill', 'x': -2, 'y': 4, 'color': 'cyan', 'xp': 75, 'prereq_slugs': ['ros2-pub-sub-node']},
+                    {'name': 'Multi-Node Architecture', 'slug': 'multi-node-arch', 'node_type': 'quest_gate', 'x': 0, 'y': 5, 'color': 'cyan', 'xp': 100, 'prereq_slugs': ['ros2-services-node', 'gazebo-sim-node'], 'problem_slugs': ['ros2-multi-node-architecture']},
+                ]
+            },
+            {
+                'role_slug': 'cv-robotics',
+                'nodes': [
+                    {'name': 'Linear Algebra Review', 'slug': 'linalg-review', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'purple', 'xp': 25},
+                    {'name': 'Camera Models', 'slug': 'camera-models', 'node_type': 'skill', 'x': -1, 'y': 1, 'color': 'purple', 'xp': 50, 'prereq_slugs': ['linalg-review']},
+                    {'name': 'OpenCV Basics', 'slug': 'opencv-basics', 'node_type': 'skill', 'x': 1, 'y': 1, 'color': 'purple', 'xp': 50, 'prereq_slugs': ['linalg-review']},
+                    {'name': 'Object Detection', 'slug': 'object-detection-node', 'node_type': 'micro_topic', 'x': 0, 'y': 2, 'color': 'purple', 'xp': 75, 'prereq_slugs': ['camera-models', 'opencv-basics'], 'problem_slugs': ['train-custom-object-detector']},
+                    {'name': 'Semantic Segmentation', 'slug': 'semantic-seg-node', 'node_type': 'micro_topic', 'x': -1, 'y': 3, 'color': 'purple', 'xp': 100, 'prereq_slugs': ['object-detection-node'], 'problem_slugs': ['semantic-segmentation-navigation']},
+                    {'name': 'Visual Odometry', 'slug': 'vo-node', 'node_type': 'skill', 'x': 1, 'y': 3, 'color': 'purple', 'xp': 100, 'prereq_slugs': ['object-detection-node'], 'problem_slugs': ['visual-odometry-opencv']},
+                    {'name': 'SLAM Mastery', 'slug': 'slam-mastery', 'node_type': 'quest_gate', 'x': 0, 'y': 4, 'color': 'purple', 'xp': 150, 'prereq_slugs': ['semantic-seg-node', 'vo-node'], 'problem_slugs': ['ekf-slam']},
+                ]
+            },
+            {
+                'role_slug': 'ai-researcher',
+                'nodes': [
+                    {'name': 'Calculus & Probability', 'slug': 'calc-prob', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'emerald', 'xp': 25},
+                    {'name': 'PyTorch Basics', 'slug': 'pytorch-basics', 'node_type': 'skill', 'x': -1, 'y': 1, 'color': 'emerald', 'xp': 50, 'prereq_slugs': ['calc-prob']},
+                    {'name': 'Neural Networks', 'slug': 'nn-basics', 'node_type': 'skill', 'x': 1, 'y': 1, 'color': 'emerald', 'xp': 50, 'prereq_slugs': ['calc-prob']},
+                    {'name': 'CNN for Vision', 'slug': 'cnn-vision', 'node_type': 'micro_topic', 'x': 0, 'y': 2, 'color': 'emerald', 'xp': 75, 'prereq_slugs': ['pytorch-basics', 'nn-basics']},
+                    {'name': 'DQN', 'slug': 'dqn-node', 'node_type': 'micro_topic', 'x': -1, 'y': 3, 'color': 'emerald', 'xp': 75, 'prereq_slugs': ['cnn-vision'], 'problem_slugs': ['dqn-cartpole']},
+                    {'name': 'Policy Gradients', 'slug': 'policy-grad', 'node_type': 'micro_topic', 'x': 1, 'y': 3, 'color': 'emerald', 'xp': 100, 'prereq_slugs': ['cnn-vision'], 'problem_slugs': ['ppo-robot-arm-reaching']},
+                    {'name': 'Sim-to-Real', 'slug': 'sim-to-real-node', 'node_type': 'quest_gate', 'x': 0, 'y': 4, 'color': 'emerald', 'xp': 200, 'prereq_slugs': ['dqn-node', 'policy-grad']},
+                ]
+            },
+            {
+                'role_slug': 'electronics-robotics',
+                'nodes': [
+                    {'name': 'Embedded C', 'slug': 'embedded-c', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'orange', 'xp': 25},
+                    {'name': 'Microcontrollers', 'slug': 'microcontrollers', 'node_type': 'skill', 'x': -1, 'y': 1, 'color': 'orange', 'xp': 50, 'prereq_slugs': ['embedded-c']},
+                    {'name': 'Motor Drivers', 'slug': 'motor-drivers', 'node_type': 'skill', 'x': 1, 'y': 1, 'color': 'orange', 'xp': 50, 'prereq_slugs': ['embedded-c'], 'problem_slugs': ['pwm-motor-control-arduino']},
+                    {'name': 'PID Control', 'slug': 'pid-control-node', 'node_type': 'micro_topic', 'x': 0, 'y': 2, 'color': 'orange', 'xp': 75, 'prereq_slugs': ['microcontrollers', 'motor-drivers'], 'problem_slugs': ['pid-wheeled-robot']},
+                    {'name': 'RTOS', 'slug': 'rtos-node', 'node_type': 'skill', 'x': -1, 'y': 3, 'color': 'orange', 'xp': 75, 'prereq_slugs': ['pid-control-node']},
+                    {'name': 'PCB Design', 'slug': 'pcb-design', 'node_type': 'skill', 'x': 1, 'y': 3, 'color': 'orange', 'xp': 75, 'prereq_slugs': ['pid-control-node']},
+                ]
+            },
+            {
+                'role_slug': 'simulation-engineer',
+                'nodes': [
+                    {'name': '3D Math Basics', 'slug': '3d-math', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'blue', 'xp': 25},
+                    {'name': 'Gazebo Classic', 'slug': 'gazebo-classic', 'node_type': 'skill', 'x': -1, 'y': 1, 'color': 'blue', 'xp': 50, 'prereq_slugs': ['3d-math']},
+                    {'name': 'URDF & SDFormat', 'slug': 'urdf-sdf', 'node_type': 'skill', 'x': 1, 'y': 1, 'color': 'blue', 'xp': 50, 'prereq_slugs': ['3d-math']},
+                    {'name': 'Isaac Sim', 'slug': 'isaac-sim-node', 'node_type': 'skill', 'x': 0, 'y': 2, 'color': 'blue', 'xp': 100, 'prereq_slugs': ['gazebo-classic', 'urdf-sdf']},
+                    {'name': 'Synthetic Data', 'slug': 'synthetic-data', 'node_type': 'micro_topic', 'x': -1, 'y': 3, 'color': 'blue', 'xp': 75, 'prereq_slugs': ['isaac-sim-node']},
+                    {'name': 'Sim-to-Real Pipeline', 'slug': 'sim-pipeline', 'node_type': 'quest_gate', 'x': 1, 'y': 3, 'color': 'blue', 'xp': 150, 'prereq_slugs': ['isaac-sim-node']},
+                ]
+            },
+            {
+                'role_slug': 'mechatronics-builder',
+                'nodes': [
+                    {'name': 'CAD Basics', 'slug': 'cad-basics', 'node_type': 'root', 'x': 0, 'y': 0, 'color': 'red', 'xp': 25},
+                    {'name': '3D Printing', 'slug': '3d-printing', 'node_type': 'skill', 'x': -1, 'y': 1, 'color': 'red', 'xp': 50, 'prereq_slugs': ['cad-basics']},
+                    {'name': 'Arduino', 'slug': 'arduino-node', 'node_type': 'skill', 'x': 1, 'y': 1, 'color': 'red', 'xp': 50, 'prereq_slugs': ['cad-basics']},
+                    {'name': 'Raspberry Pi', 'slug': 'rpi-node', 'node_type': 'skill', 'x': 0, 'y': 2, 'color': 'red', 'xp': 75, 'prereq_slugs': ['3d-printing', 'arduino-node']},
+                    {'name': 'Actuators & Sensors', 'slug': 'actuators-sensors', 'node_type': 'micro_topic', 'x': -1, 'y': 3, 'color': 'red', 'xp': 75, 'prereq_slugs': ['rpi-node']},
+                    {'name': 'Build Complete Robot', 'slug': 'build-robot-node', 'node_type': 'quest_gate', 'x': 1, 'y': 3, 'color': 'red', 'xp': 150, 'prereq_slugs': ['rpi-node']},
+                ]
+            },
+        ]
+
+        for tree in trees:
+            role = roles.get(tree['role_slug'])
+            if not role:
+                continue
+            node_map = {}
+            for n_data in tree['nodes']:
+                prereq_slugs = n_data.pop('prereq_slugs', [])
+                problem_slugs = n_data.pop('problem_slugs', [])
+                quest_slugs = n_data.pop('quest_slugs', [])
+                node = SkillNode.objects.create(
+                    name=n_data['name'],
+                    slug=f"{role.slug}-{n_data['slug']}",
+                    description=f"Learn {n_data['name']} as part of the {role.name} path.",
+                    node_type=n_data.get('node_type', 'skill'),
+                    role_path=role,
+                    x_position=n_data.get('x', 0),
+                    y_position=n_data.get('y', 0),
+                    color=n_data.get('color', 'cyan'),
+                    xp_reward=n_data.get('xp', 25),
+                )
+                node_map[n_data['slug']] = node
+                for ps in problem_slugs:
+                    if ps in problems:
+                        node.linked_problems.add(problems[ps])
+
+            # Link prerequisites
+            for n_data in tree['nodes']:
+                prereq_slugs = n_data.get('prereq_slugs', [])
+                node = node_map.get(n_data['slug'])
+                if node and prereq_slugs:
+                    for prereq_slug in prereq_slugs:
+                        prereq_node = node_map.get(prereq_slug)
+                        if prereq_node:
+                            node.prerequisites.add(prereq_node)
+
+        self.stdout.write('Created skill trees for 6 roles')
 
     def seed_badges(self):
         Badge.objects.all().delete()

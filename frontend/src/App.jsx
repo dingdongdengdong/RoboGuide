@@ -9,6 +9,9 @@ import StudyPlans from './pages/StudyPlans';
 import Resources from './pages/Resources';
 import Community from './pages/Community';
 import LeaderboardPage from './pages/LeaderboardPage';
+import Avatars from './pages/Avatars';
+import SkillTreePage from './pages/SkillTreePage';
+import Profile from './pages/Profile';
 
 function App() {
   const { loading } = useGame();
@@ -27,6 +30,9 @@ function App() {
         <Route path="/resources" element={<Resources />} />
         <Route path="/community" element={<Community />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route path="/avatars" element={<Avatars />} />
+        <Route path="/skill-tree/:roleSlug" element={<SkillTreePage />} />
+        <Route path="/profile" element={<Profile />} />
       </Route>
     </Routes>
   );

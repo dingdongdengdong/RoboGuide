@@ -5,6 +5,8 @@ const GameContext = createContext(null);
 
 export function GameProvider({ children }) {
   const [profile, setProfile] = useState(null);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [stats, setStats] = useState(null);
   const [badges, setBadges] = useState([]);
   const [quests, setQuests] = useState([]);
@@ -13,6 +15,7 @@ export function GameProvider({ children }) {
   const [dashboard, setDashboard] = useState(null);
   const [dailyChallenge, setDailyChallenge] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
+  const [avatars, setAvatars] = useState([]);
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -23,7 +26,8 @@ export function GameProvider({ children }) {
 
   const fetchAll = useCallback(async () => {
     try {
-      const [p, s, b, q, l, t, d, dc, bm] = await Promise.all([
+      const [me, p, s, b, q, l, t, d, dc, bm, av] = await Promise.all([
+        api.getMe().catch(() => ({ is_authenticated: false })),
         api.getProfile(),
         api.getStats(),
         api.getBadges(),
@@ -33,7 +37,10 @@ export function GameProvider({ children }) {
         api.getDashboard(),
         api.getDailyChallenge().catch(() => null),
         api.getBookmarks(),
+        api.getAvatars().catch(() => []),
       ]);
+      setIsAuthenticated(me.is_authenticated);
+      setUser(me.user);
       setProfile(p);
       setStats(s);
       setBadges(b);
@@ -43,6 +50,7 @@ export function GameProvider({ children }) {
       setDashboard(d);
       setDailyChallenge(dc);
       setBookmarks(bm);
+      setAvatars(av);
     } catch (e) {
       console.error('Failed to load game data', e);
     } finally {
@@ -63,6 +71,16 @@ export function GameProvider({ children }) {
       showToast('Role selected! +50 XP', 'success');
     } catch (e) {
       showToast('Failed to select role', 'error');
+    }
+  }, [showToast]);
+
+  const selectAvatar = useCallback(async (avatarId) => {
+    try {
+      const p = await api.selectAvatar(avatarId);
+      setProfile(p);
+      showToast('Avatar updated!', 'success');
+    } catch (e) {
+      showToast('Failed to update avatar', 'error');
     }
   }, [showToast]);
 
@@ -129,14 +147,27 @@ export function GameProvider({ children }) {
     return bookmarks.some(b => b.item_type === itemType && b.item_id === itemId);
   }, [bookmarks]);
 
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+      setIsAuthenticated(false);
+      setUser(null);
+      showToast('Logged out', 'info');
+      window.location.reload();
+    } catch (e) {
+      showToast('Logout failed', 'error');
+    }
+  }, [showToast]);
+
   const xpToNextLevel = profile ? (profile.level * 500) - profile.xp : 0;
   const xpProgress = profile ? ((profile.xp % 500) / 500) * 100 : 0;
 
   return (
     <GameContext.Provider value={{
-      profile, stats, badges, quests, leaderboard, topics, dashboard, dailyChallenge, bookmarks,
-      selectRole, completeQuest, submitProblem, visitChannel, visitProject,
-      toggleBookmark, isBookmarked,
+      profile, user, isAuthenticated, stats, badges, quests, leaderboard, topics,
+      dashboard, dailyChallenge, bookmarks, avatars,
+      selectRole, selectAvatar, completeQuest, submitProblem,
+      visitChannel, visitProject, toggleBookmark, isBookmarked, logout,
       xpToNextLevel, xpProgress, loading, showToast, refresh: fetchAll
     }}>
       {children}

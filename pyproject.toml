@@ -1,0 +1,14 @@
+[project]
+name = "find-path-ai"
+version = "0.1.0"
+description = "RoboGuide - Robotics Study Platform"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=4.2,<5.0",
+    "djangorestframework>=3.14",
+    "django-cors-headers>=4.0",
+    "psycopg2-binary>=2.9",
+    "social-auth-app-django>=5.4.3",
+    "pyjwt>=2.12.1",
+    "cryptography>=46.0.7",
+]

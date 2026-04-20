@@ -8,6 +8,7 @@ from roboguide.views import serve_spa
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('roboguide.urls')),
+    path('auth/', include('social_django.urls', namespace='social')),
     re_path(r'^assets/(?P<path>.*)$', serve, {'document_root': settings.STATICFILES_DIRS[0] / 'assets'}),
     path('', serve_spa),
     re_path(r'^.*$', serve_spa),

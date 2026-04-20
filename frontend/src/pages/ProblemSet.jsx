@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useGame } from '../context/GameContext';
-import { Search, Filter, CheckCircle, Circle, Bookmark, Clock, BarChart3, Zap } from 'lucide-react';
+import { Search, Filter, CheckCircle, Circle, Bookmark, Clock, BarChart3, Zap, BookOpen } from 'lucide-react';
 
 const diffColors = {
   beginner: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',

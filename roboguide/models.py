@@ -1,6 +1,27 @@
 from django.db import models
+from django.contrib.auth.models import User
 from django.utils import timezone
+from datetime import date, timedelta
 import random
+
+
+class Avatar(models.Model):
+    """2D character avatars that users can select."""
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(unique=True)
+    style = models.CharField(max_length=50, default='robot')
+    color_primary = models.CharField(max_length=20, default='#00f0ff')
+    color_secondary = models.CharField(max_length=20, default='#b829f7')
+    svg_data = models.TextField(blank=True, help_text='Inline SVG or emoji identifier')
+    unlock_xp = models.PositiveIntegerField(default=0)
+    unlock_level = models.PositiveIntegerField(default=1)
+    is_default = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['unlock_level', 'unlock_xp', 'name']
+
+    def __str__(self):
+        return self.name
 
 
 class Topic(models.Model):
@@ -85,9 +106,48 @@ class RolePath(models.Model):
     recommended_topics = models.ManyToManyField(Topic, blank=True)
     color = models.CharField(max_length=20, default='blue')
     difficulty = models.CharField(max_length=20, default='beginner')
+    job_titles = models.JSONField(default=list, help_text='Real job titles for this role')
+    salary_range = models.CharField(max_length=100, blank=True)
 
     def __str__(self):
         return self.name
+
+
+class SkillNode(models.Model):
+    """Visual skill tree nodes with prerequisites."""
+    NODE_TYPES = [
+        ('root', 'Root'),
+        ('skill', 'Skill'),
+        ('micro_topic', 'Micro Topic'),
+        ('quest_gate', 'Quest Gate'),
+        ('project', 'Project'),
+    ]
+
+    name = models.CharField(max_length=200)
+    slug = models.SlugField(unique=True)
+    description = models.TextField()
+    node_type = models.CharField(max_length=20, choices=NODE_TYPES, default='skill')
+    role_path = models.ForeignKey(RolePath, on_delete=models.CASCADE, related_name='skill_nodes')
+    parent = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='children')
+    prerequisites = models.ManyToManyField('self', blank=True, symmetrical=False, related_name='unlocks')
+    x_position = models.FloatField(default=0, help_text='X coordinate in the skill tree')
+    y_position = models.FloatField(default=0, help_text='Y coordinate in the skill tree')
+    xp_reward = models.PositiveIntegerField(default=25)
+    estimated_minutes = models.PositiveIntegerField(default=30)
+    color = models.CharField(max_length=20, default='cyan')
+    icon = models.CharField(max_length=50, default='circle')
+    # Linked resources
+    linked_channels = models.ManyToManyField(YouTubeChannel, blank=True)
+    linked_projects = models.ManyToManyField(GitHubProject, blank=True)
+    linked_problems = models.ManyToManyField('Problem', blank=True)
+    linked_quests = models.ManyToManyField('Quest', blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['role_path', 'order', 'y_position', 'x_position']
+
+    def __str__(self):
+        return f"{self.role_path.name} > {self.name}"
 
 
 class Problem(models.Model):
@@ -267,7 +327,7 @@ class Streak(models.Model):
     total_active_days = models.PositiveIntegerField(default=0)
 
     def record_activity(self):
-        today = timezone.now().date()
+        today = date.today()
         if self.last_activity_date == today:
             return
         if self.last_activity_date and (today - self.last_activity_date).days == 1:
@@ -309,9 +369,16 @@ class Quest(models.Model):
 
 
 class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True, related_name='roboguide_profile')
     username = models.CharField(max_length=100, unique=True)
     display_name = models.CharField(max_length=100, blank=True)
+    email = models.EmailField(blank=True)
+    avatar = models.ForeignKey(Avatar, on_delete=models.SET_NULL, null=True, blank=True)
     selected_role = models.ForeignKey(RolePath, on_delete=models.SET_NULL, null=True, blank=True)
+    bio = models.TextField(blank=True)
+    github_url = models.URLField(blank=True)
+    linkedin_url = models.URLField(blank=True)
+    portfolio_public = models.BooleanField(default=True)
     xp = models.PositiveIntegerField(default=0)
     level = models.PositiveIntegerField(default=1)
     badges = models.ManyToManyField(Badge, blank=True)
@@ -321,7 +388,7 @@ class UserProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.username
+        return self.display_name or self.username
 
     def add_xp(self, amount):
         self.xp += amount
@@ -340,6 +407,32 @@ class UserProfile(models.Model):
         from django.db.models import Sum
         total = self.study_sessions.aggregate(total=Sum('duration_minutes'))['total']
         return total or 0
+
+    def get_unlocked_avatars(self):
+        return Avatar.objects.filter(
+            models.Q(unlock_level__lte=self.level) & models.Q(unlock_xp__lte=self.xp)
+        )
+
+
+class UserSkillNode(models.Model):
+    """Tracks user progress on skill tree nodes."""
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='skill_progress')
+    node = models.ForeignKey(SkillNode, on_delete=models.CASCADE, related_name='user_progress')
+    status = models.CharField(max_length=20, choices=[
+        ('locked', 'Locked'),
+        ('available', 'Available'),
+        ('in_progress', 'In Progress'),
+        ('completed', 'Completed'),
+    ], default='locked')
+    completed_at = models.DateTimeField(null=True, blank=True)
+    xp_earned = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ['user', 'node']
+        ordering = ['-completed_at', 'node__order']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.node.name} ({self.status})"
 
 
 class LeaderboardEntry(models.Model):

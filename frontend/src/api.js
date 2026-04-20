@@ -2,6 +2,7 @@ const API_BASE = '/api';
 
 async function fetchJSON(url, options = {}) {
   const res = await fetch(url, {
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...options.headers },
     ...options,
   });
@@ -13,6 +14,10 @@ async function fetchJSON(url, options = {}) {
 }
 
 export const api = {
+  // Auth
+  getMe: () => fetchJSON(`${API_BASE}/auth/me/`),
+  logout: () => fetchJSON(`${API_BASE}/auth/logout/`, { method: 'POST' }),
+
   // Topics
   getTopics: () => fetchJSON(`${API_BASE}/topics/`),
   getTopic: (slug) => fetchJSON(`${API_BASE}/topics/${slug}/`),
@@ -21,6 +26,14 @@ export const api = {
   getChannels: (params = '') => fetchJSON(`${API_BASE}/channels/${params}`),
   getProjects: (params = '') => fetchJSON(`${API_BASE}/projects/${params}`),
   getRoles: () => fetchJSON(`${API_BASE}/roles/`),
+
+  // Avatars
+  getAvatars: () => fetchJSON(`${API_BASE}/avatars/`),
+  selectAvatar: (avatarId) => fetchJSON(`${API_BASE}/avatars/select/`, { method: 'POST', body: JSON.stringify({ avatar_id: avatarId }) }),
+
+  // Skill Trees
+  getSkillTree: (roleSlug) => fetchJSON(`${API_BASE}/skill-trees/${roleSlug}/`),
+  completeSkillNode: (nodeId) => fetchJSON(`${API_BASE}/skill-nodes/${nodeId}/complete/`, { method: 'POST' }),
 
   // Problems (core)
   getProblems: (params = '') => fetchJSON(`${API_BASE}/problems/${params}`),

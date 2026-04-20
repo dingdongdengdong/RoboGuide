@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Menu, X, Zap, Trophy, Search, User, BookOpen, Map, LayoutGrid, MessageSquare, BarChart3 } from 'lucide-react';
+import {
+  Bot, Menu, X, Zap, Trophy, Search, User, BookOpen, Map, LayoutGrid,
+  MessageSquare, BarChart3, TreePine, Settings
+} from 'lucide-react';
 import { useGame } from '../context/GameContext';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const { profile, xpProgress, topics } = useGame();
+  const { profile, xpProgress, topics, isAuthenticated } = useGame();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -66,6 +69,38 @@ export default function Navbar() {
             >
               <Search className="w-4 h-4" />
             </button>
+
+            <Link
+              to="/avatars"
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                location.pathname === '/avatars' ? 'bg-accent-cyan/20 text-accent-cyan' : 'bg-dark-700/50 text-gray-400 hover:text-white hover:bg-dark-600'
+              }`}
+              title="Avatars"
+            >
+              <User className="w-4 h-4" />
+            </Link>
+
+            {profile?.selected_role && (
+              <Link
+                to={`/skill-tree/${profile.selected_role.slug}`}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                  location.pathname.startsWith('/skill-tree') ? 'bg-purple-500/20 text-purple-400' : 'bg-dark-700/50 text-gray-400 hover:text-white hover:bg-dark-600'
+                }`}
+                title="Skill Tree"
+              >
+                <TreePine className="w-4 h-4" />
+              </Link>
+            )}
+
+            <Link
+              to="/profile"
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
+                location.pathname === '/profile' ? 'bg-accent-cyan/20 text-accent-cyan' : 'bg-dark-700/50 text-gray-400 hover:text-white hover:bg-dark-600'
+              }`}
+              title="Profile"
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
 
             {profile && (
               <div className="flex items-center gap-3 bg-dark-700/50 rounded-full pl-3 pr-4 py-1.5 border border-dark-600/30">
@@ -136,6 +171,17 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
+          <Link to="/avatars" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-300">
+            <User className="w-4 h-4" /> Avatars
+          </Link>
+          {profile?.selected_role && (
+            <Link to={`/skill-tree/${profile.selected_role.slug}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-300">
+              <TreePine className="w-4 h-4" /> Skill Tree
+            </Link>
+          )}
+          <Link to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-300">
+            <Settings className="w-4 h-4" /> Profile
+          </Link>
           {profile && (
             <div className="flex items-center gap-2 pt-2 border-t border-dark-600/30 mt-2">
               <Trophy className="w-4 h-4 text-accent-gold" />

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { Map, Clock, Target, CheckCircle, ChevronRight, Zap, BookOpen } from 'lucide-react';
+import { Clock, Target, CheckCircle, ChevronRight, Zap, BookOpen } from 'lucide-react';
 
 const diffColors = {
   beginner: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/5',

@@ -1,6 +1,6 @@
 # RoboGuide — Frontend Developer Handbook
 
-> Version: 2.0 (LeetCode-style Study Platform)  
+> Version: 3.0 (OAuth + Skill Trees + Avatars)  
 > Maintainers: Frontend Team  
 > Audience: React Engineers, UI Developers
 
@@ -10,11 +10,11 @@
 
 | Layer | Technology | Version |
 |-------|------------|---------|
-| Framework | React | 18.3.1 |
-| Router | React Router DOM | 6.24.0 |
-| Build Tool | Vite | 5.3.3 |
-| Styling | Tailwind CSS | 3.4.6 |
-| Icons | Lucide React | 0.400.0 |
+| Framework | React | 19.x |
+| Router | React Router DOM | 6.x |
+| Build Tool | Vite | 5.4.x |
+| Styling | Tailwind CSS | 4.2.x |
+| Icons | Lucide React | latest |
 
 ---
 
@@ -22,26 +22,35 @@
 
 ```
 frontend/src/
-├── api.js              # All API helpers
-├── main.jsx            # Entry point with BrowserRouter
-├── App.jsx             # Route definitions
-├── index.css           # Global styles + Tailwind
+├── api.js                  # All API helpers
+├── main.jsx                # Entry point with BrowserRouter
+├── App.jsx                 # Route definitions
+├── index.css               # Global styles + Tailwind
 ├── context/
-│   └── GameContext.jsx # Global state (profile, problems, bookmarks, etc.)
+│   └── GameContext.jsx     # Global state (profile, auth, avatars, bookmarks, etc.)
 ├── components/
-│   ├── Layout.jsx      # App shell (navbar + footer)
-│   ├── Navbar.jsx      # Top nav with search
-│   ├── Footer.jsx      # Site footer
+│   ├── Layout.jsx          # App shell (navbar + footer)
+│   ├── Navbar.jsx          # Top nav with search + auth icons
+│   ├── Footer.jsx          # Site footer
 │   ├── LoadingScreen.jsx
-│   └── Heatmap.jsx     # GitHub-style activity calendar
+│   ├── Heatmap.jsx         # GitHub-style activity calendar
+│   ├── RolePath.jsx        # Career path cards (fetches from API)
+│   ├── Hero.jsx            # Landing hero section
+│   ├── Quests.jsx          # Quest list component
+│   ├── YouTubeSection.jsx  # YouTube channel grid
+│   ├── GitHubSection.jsx   # GitHub project grid
+│   └── Leaderboard.jsx     # Leaderboard table
 └── pages/
-    ├── Dashboard.jsx       # User hub
+    ├── Dashboard.jsx       # User hub with stats, heatmap, skill progress
     ├── ProblemSet.jsx      # Filterable problem list
-    ├── ProblemDetail.jsx   # Full problem page
+    ├── ProblemDetail.jsx   # Full problem page with tabs
     ├── StudyPlans.jsx      # Learning paths
-    ├── Resources.jsx       # YouTube + GitHub
+    ├── Resources.jsx       # YouTube + GitHub with filters
     ├── Community.jsx       # Discussions
-    └── LeaderboardPage.jsx # Rankings
+    ├── LeaderboardPage.jsx # Rankings
+    ├── Avatars.jsx         # Avatar collection & selector
+    ├── SkillTreePage.jsx   # Visual skill tree per role
+    └── Profile.jsx         # User profile, OAuth, settings
 ```
 
 ---
@@ -50,13 +59,16 @@ frontend/src/
 
 | Route | Page | Description |
 |-------|------|-------------|
-| `/` | Dashboard | Stats, heatmap, daily challenge, topic progress |
+| `/` | Dashboard | Stats, heatmap, daily challenge, topic progress, skill tree progress |
 | `/problems` | ProblemSet | Filterable table with difficulty/topic/status |
 | `/problems/:slug` | ProblemDetail | Description, hints, solution, discussions, notes |
 | `/study-plans` | StudyPlans | Structured paths with week/day breakdown |
 | `/resources` | Resources | Tabbed YouTube + GitHub with filters |
 | `/community` | Community | Discussion board with upvotes |
 | `/leaderboard` | LeaderboardPage | XP rankings |
+| `/avatars` | Avatars | Unlock and equip character avatars |
+| `/skill-tree/:roleSlug` | SkillTreePage | Visual progression tree for a role |
+| `/profile` | Profile | Edit profile, OAuth login/logout, stats |
 
 ---
 
@@ -64,15 +76,24 @@ frontend/src/
 
 ```jsx
 const {
-  profile,          // User profile + streak + counts
-  dashboard,        // Heatmap, topic progress, recent submissions
+  profile,          // User profile + streak + counts + selected_role + avatar
+  user,             // Django auth user object (null if anonymous)
+  isAuthenticated,  // Boolean
+  stats,            // Global counts
+  badges,           // All badges
+  quests,           // All quests
+  leaderboard,      // Top 20 entries
+  topics,           // All topic categories
+  dashboard,        // Heatmap, topic progress, skill_progress, recent submissions
   dailyChallenge,   // Today's problem
   bookmarks,        // Saved items
-  topics,           // All topic categories
-  stats,            // Global counts
+  avatars,          // All avatars with is_unlocked
+  selectRole,       // (roleId) => void
+  selectAvatar,     // (avatarId) => void
   submitProblem,    // (problemId, status, notes, time) => void
   toggleBookmark,   // (itemType, itemId) => void
   isBookmarked,     // (itemType, itemId) => boolean
+  logout,           // () => void
   showToast,        // (message, type) => void
   refresh,          // () => void — refetch all data
 } = useGame();
@@ -110,6 +131,17 @@ const {
 </div>
 ```
 
+### Auth-Aware Render
+```jsx
+const { isAuthenticated, user } = useGame();
+
+{isAuthenticated ? (
+  <span>Signed in as {user?.username}</span>
+) : (
+  <a href="/auth/login/github/">Login with GitHub</a>
+)}
+```
+
 ---
 
 ## 6. Common Tasks
@@ -140,10 +172,10 @@ const diffColors = {
 
 ```bash
 # Development (with API proxy to :8000)
-npm run dev
+cd frontend && npm run dev
 
 # Production build
-npm run build
+cd frontend && npm run build
 ```
 
 Vite proxy config (in `vite.config.js`):
@@ -151,6 +183,9 @@ Vite proxy config (in `vite.config.js`):
 server: {
   proxy: {
     '/api': { target: 'http://localhost:8000', changeOrigin: true },
+    '/auth': { target: 'http://localhost:8000', changeOrigin: true },
   },
 }
 ```
+
+**Important:** The frontend `dist/` folder is served by Django. Run `npm run build` before testing production mode.

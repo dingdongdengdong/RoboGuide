@@ -3,21 +3,23 @@ import mimetypes
 from datetime import date, timedelta
 from django.http import HttpResponse, FileResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.db.models import Q, Count
+from django.contrib.auth.models import User
+from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import (
-    Topic, YouTubeChannel, GitHubProject, RolePath, Problem, Submission,
-    Discussion, Note, Bookmark, StudyPlan, StudyPlanItem, DailyChallenge,
-    StudySession, Streak, Badge, Quest, UserProfile, LeaderboardEntry
+    Avatar, Topic, YouTubeChannel, GitHubProject, RolePath, SkillNode, UserSkillNode,
+    Problem, Submission, Discussion, Note, Bookmark, StudyPlan, StudyPlanItem,
+    DailyChallenge, StudySession, Streak, Badge, Quest, UserProfile, LeaderboardEntry
 )
 from .serializers import (
-    TopicSerializer, YouTubeChannelSerializer, GitHubProjectSerializer, RolePathSerializer,
-    ProblemListSerializer, ProblemDetailSerializer, SubmissionSerializer,
-    DiscussionSerializer, NoteSerializer, BookmarkSerializer, StudyPlanSerializer,
-    DailyChallengeSerializer, StudySessionSerializer, StreakSerializer,
-    BadgeSerializer, QuestSerializer, UserProfileSerializer, LeaderboardEntrySerializer
+    AvatarSerializer, TopicSerializer, YouTubeChannelSerializer, GitHubProjectSerializer,
+    RolePathSerializer, SkillNodeSerializer, ProblemListSerializer, ProblemDetailSerializer,
+    SubmissionSerializer, DiscussionSerializer, NoteSerializer, BookmarkSerializer,
+    StudyPlanSerializer, DailyChallengeSerializer, StudySessionSerializer, StreakSerializer,
+    BadgeSerializer, QuestSerializer, UserProfileSerializer, PublicPortfolioSerializer,
+    LeaderboardEntrySerializer, UserSerializer, SearchResultSerializer
 )
 
 DIST_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'frontend', 'dist')
@@ -48,12 +50,30 @@ def serve_spa(request):
 # ─── Helpers ─────────────────────────────────────────────────────────────
 
 def get_or_create_profile(request):
-    session_id = request.session.session_key or request.session._get_or_create_session_key()
+    """Get or create profile for the current user (authenticated or anonymous)."""
+    # Authenticated user
+    if request.user.is_authenticated:
+        profile, _ = UserProfile.objects.get_or_create(
+            user=request.user,
+            defaults={
+                'username': request.user.username,
+                'display_name': request.user.get_full_name() or request.user.username,
+                'xp': 0,
+                'level': 1,
+            }
+        )
+        request._profile = profile
+        return profile
+
+    # Anonymous user via session
+    if not request.session.session_key:
+        request.session.create()
+    session_id = request.session.session_key
     profile, _ = UserProfile.objects.get_or_create(
         username=f'user_{session_id[:8]}',
         defaults={'xp': 0, 'level': 1}
     )
-    # Ensure streak exists
+    request._profile = profile
     Streak.objects.get_or_create(user=profile)
     return profile
 
@@ -61,6 +81,50 @@ def get_or_create_profile(request):
 def record_activity(profile):
     streak, _ = Streak.objects.get_or_create(user=profile)
     streak.record_activity()
+
+
+# ─── Auth ────────────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def me(request):
+    """Get current user info and profile."""
+    profile = get_or_create_profile(request)
+    data = {
+        'is_authenticated': request.user.is_authenticated,
+        'user': UserSerializer(request.user).data if request.user.is_authenticated else None,
+        'profile': UserProfileSerializer(profile).data,
+    }
+    return Response(data)
+
+
+@api_view(['POST'])
+def logout_view(request):
+    from django.contrib.auth import logout
+    logout(request)
+    return Response({'status': 'logged_out'})
+
+
+# ─── Avatars ─────────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def avatar_list(request):
+    avatars = Avatar.objects.all()
+    get_or_create_profile(request)  # ensure profile exists for unlock check
+    serializer = AvatarSerializer(avatars, many=True, context={'request': request})
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+def select_avatar(request):
+    profile = get_or_create_profile(request)
+    avatar_id = request.data.get('avatar_id')
+    avatar = get_object_or_404(Avatar, id=avatar_id)
+    # Check unlock requirements
+    if avatar.unlock_level > profile.level or avatar.unlock_xp > profile.xp:
+        return Response({'detail': 'Avatar not unlocked yet'}, status=403)
+    profile.avatar = avatar
+    profile.save()
+    return Response(UserProfileSerializer(profile).data)
 
 
 # ─── Topics ──────────────────────────────────────────────────────────────
@@ -85,11 +149,14 @@ def topic_detail(request, slug):
 def channel_list(request):
     category = request.query_params.get('category')
     topic = request.query_params.get('topic')
+    search = request.query_params.get('search')
     channels = YouTubeChannel.objects.all()
     if category:
         channels = channels.filter(category=category)
     if topic:
         channels = channels.filter(topics__slug=topic)
+    if search:
+        channels = channels.filter(Q(name__icontains=search) | Q(description__icontains=search))
     serializer = YouTubeChannelSerializer(channels, many=True)
     return Response(serializer.data)
 
@@ -98,11 +165,14 @@ def channel_list(request):
 def project_list(request):
     category = request.query_params.get('category')
     topic = request.query_params.get('topic')
+    search = request.query_params.get('search')
     projects = GitHubProject.objects.all()
     if category:
         projects = projects.filter(category=category)
     if topic:
         projects = projects.filter(topics__slug=topic)
+    if search:
+        projects = projects.filter(Q(name__icontains=search) | Q(description__icontains=search) | Q(tags__icontains=search))
     serializer = GitHubProjectSerializer(projects, many=True)
     return Response(serializer.data)
 
@@ -116,14 +186,58 @@ def role_list(request):
     return Response(serializer.data)
 
 
-# ─── Problems (The Core LeetCode-like Feature) ───────────────────────────
+# ─── Skill Trees ─────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def skill_tree(request, role_slug):
+    """Get the full skill tree for a role path."""
+    get_or_create_profile(request)  # ensure profile exists for user_status
+    role = get_object_or_404(RolePath, slug=role_slug)
+    nodes = SkillNode.objects.filter(role_path=role).select_related('parent')
+    serializer = SkillNodeSerializer(nodes, many=True, context={'request': request})
+    return Response({
+        'role': RolePathSerializer(role).data,
+        'nodes': serializer.data,
+    })
+
+
+@api_view(['POST'])
+def complete_skill_node(request, node_id):
+    """Mark a skill node as completed."""
+    profile = get_or_create_profile(request)
+    node = get_object_or_404(SkillNode, id=node_id)
+
+    # Check prerequisites
+    prereq_ids = list(node.prerequisites.values_list('id', flat=True))
+    if prereq_ids:
+        completed = UserSkillNode.objects.filter(
+            user=profile, node_id__in=prereq_ids, status='completed'
+        ).count()
+        if completed < len(prereq_ids):
+            return Response({'detail': 'Prerequisites not completed'}, status=400)
+
+    progress, _ = UserSkillNode.objects.update_or_create(
+        user=profile,
+        node=node,
+        defaults={
+            'status': 'completed',
+            'completed_at': timezone.now(),
+            'xp_earned': node.xp_reward,
+        }
+    )
+    profile.add_xp(node.xp_reward)
+    record_activity(profile)
+    return Response({'status': 'completed', 'xp_earned': node.xp_reward})
+
+
+# ─── Problems (core study feature) ───────────────────────────────────────
 
 @api_view(['GET'])
 def problem_list(request):
     difficulty = request.query_params.get('difficulty')
     topic = request.query_params.get('topic')
     search = request.query_params.get('search')
-    status = request.query_params.get('status')  # solved, attempted, bookmarked
+    status = request.query_params.get('status')
 
     problems = Problem.objects.all().annotate(discussions_count=Count('discussions'))
 
@@ -134,7 +248,6 @@ def problem_list(request):
     if search:
         problems = problems.filter(Q(title__icontains=search) | Q(description__icontains=search))
 
-    # Filter by user status if provided
     profile = None
     if status:
         profile = get_or_create_profile(request)
@@ -154,11 +267,13 @@ def problem_detail(request, slug):
 
 @api_view(['POST'])
 def submit_problem(request):
-    """Submit a solution attempt for a problem."""
     profile = get_or_create_profile(request)
     data = request.data
     problem = get_object_or_404(Problem, id=data.get('problem_id'))
     status_val = data.get('status', 'attempted')
+
+    existing = Submission.objects.filter(user=profile, problem=problem).first()
+    was_solved = existing.status == 'solved' if existing else False
 
     submission, created = Submission.objects.update_or_create(
         user=profile,
@@ -170,14 +285,16 @@ def submit_problem(request):
         }
     )
 
-    # Update problem stats
-    if created or status_val == 'solved':
+    if created:
         problem.total_submissions += 1
         if status_val == 'solved':
             problem.total_accepted += 1
             profile.add_xp(problem.xp_reward)
-        problem.update_acceptance()
+    elif status_val == 'solved' and not was_solved:
+        problem.total_accepted += 1
+        profile.add_xp(problem.xp_reward)
 
+    problem.update_acceptance()
     record_activity(profile)
     return Response(SubmissionSerializer(submission).data)
 
@@ -328,7 +445,6 @@ def daily_challenge(request):
     daily = DailyChallenge.objects.filter(date=today).first()
 
     if not daily:
-        # Pick a random problem for today
         problems = Problem.objects.all()
         if problems.exists():
             problem = random.choice(list(problems))
@@ -371,6 +487,134 @@ def my_study_sessions(request):
     return Response(serializer.data)
 
 
+# ─── Search ──────────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def global_search(request):
+    query = request.query_params.get('q', '').strip()
+    if not query or len(query) < 2:
+        return Response([])
+
+    results = []
+
+    # Problems
+    for p in Problem.objects.filter(Q(title__icontains=query) | Q(description__icontains=query))[:5]:
+        results.append({
+            'type': 'problem',
+            'id': p.id,
+            'title': p.title,
+            'slug': p.slug,
+            'description': p.description[:120] + '...',
+            'difficulty': p.difficulty,
+            'match_reason': 'Problem',
+        })
+
+    # Channels
+    for c in YouTubeChannel.objects.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(featured_topics__icontains=query))[:5]:
+        results.append({
+            'type': 'channel',
+            'id': c.id,
+            'title': c.name,
+            'slug': c.id,
+            'description': c.description[:120] + '...',
+            'category': c.category,
+            'match_reason': 'YouTube Channel',
+        })
+
+    # Projects
+    for p in GitHubProject.objects.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(tags__icontains=query))[:5]:
+        results.append({
+            'type': 'project',
+            'id': p.id,
+            'title': p.name,
+            'slug': p.id,
+            'description': p.description[:120] + '...',
+            'category': p.category,
+            'tags': p.tags[:3],
+            'match_reason': 'GitHub Project',
+        })
+
+    # Topics
+    for t in Topic.objects.filter(Q(name__icontains=query) | Q(description__icontains=query))[:3]:
+        results.append({
+            'type': 'topic',
+            'id': t.id,
+            'title': t.name,
+            'slug': t.slug,
+            'description': t.description[:120] + '...',
+            'match_reason': 'Topic',
+        })
+
+    # Quests
+    for q in Quest.objects.filter(Q(name__icontains=query) | Q(description__icontains=query))[:3]:
+        results.append({
+            'type': 'quest',
+            'id': q.id,
+            'title': q.name,
+            'slug': q.id,
+            'description': q.description[:120] + '...',
+            'difficulty': q.difficulty,
+            'match_reason': 'Quest',
+        })
+
+    return Response(results)
+
+
+# ─── Portfolio ───────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def public_portfolio(request, username):
+    profile = get_object_or_404(UserProfile, username=username)
+    if not profile.portfolio_public:
+        return Response({'detail': 'Portfolio is private'}, status=403)
+    serializer = PublicPortfolioSerializer(profile)
+    return Response(serializer.data)
+
+
+# ─── Recommendations (Personalization) ───────────────────────────────────
+
+@api_view(['GET'])
+def recommendations(request):
+    """Personalized recommendations based on user history."""
+    profile = get_or_create_profile(request)
+    recs = []
+
+    # 1. Problems in topics the user has visited but not solved
+    visited_topic_ids = list(profile.visited_channels.values_list('topics__id', flat=True)) + \
+                        list(profile.visited_projects.values_list('topics__id', flat=True))
+    solved_problem_ids = list(profile.submissions.filter(status='solved').values_list('problem_id', flat=True))
+
+    for p in Problem.objects.filter(topics__id__in=visited_topic_ids).exclude(id__in=solved_problem_ids).distinct()[:5]:
+        recs.append({
+            'type': 'problem',
+            'reason': f'Because you explored {p.topics.first().name if p.topics.exists() else "robotics"}',
+            'data': ProblemListSerializer(p, context={'request': request}).data,
+        })
+
+    # 2. Next quest based on completed quests
+    completed_quest_ids = list(profile.completed_quests.values_list('id', flat=True))
+    for q in Quest.objects.exclude(id__in=completed_quest_ids)[:3]:
+        recs.append({
+            'type': 'quest',
+            'reason': 'Recommended next quest',
+            'data': QuestSerializer(q).data,
+        })
+
+    # 3. Skill nodes available to unlock
+    if profile.selected_role:
+        for node in SkillNode.objects.filter(role_path=profile.selected_role)[:5]:
+            prereq_ids = list(node.prerequisites.values_list('id', flat=True))
+            completed = UserSkillNode.objects.filter(user=profile, node_id__in=prereq_ids, status='completed').count()
+            if (not prereq_ids or completed >= len(prereq_ids)) and not UserSkillNode.objects.filter(user=profile, node=node, status='completed').exists():
+                recs.append({
+                    'type': 'skill_node',
+                    'reason': f'Next skill in {profile.selected_role.name} path',
+                    'data': SkillNodeSerializer(node, context={'request': request}).data,
+                })
+
+    return Response(recs)
+
+
 # ─── Profile & Gamification ──────────────────────────────────────────────
 
 @api_view(['GET', 'POST'])
@@ -401,7 +645,14 @@ def profile_detail(request):
             profile.add_xp(10)
         if 'display_name' in data:
             profile.display_name = data['display_name']
-            profile.save()
+        if 'bio' in data:
+            profile.bio = data['bio']
+        if 'github_url' in data:
+            profile.github_url = data['github_url']
+        if 'linkedin_url' in data:
+            profile.linkedin_url = data['linkedin_url']
+        if 'portfolio_public' in data:
+            profile.portfolio_public = data['portfolio_public']
         profile.save()
 
     serializer = UserProfileSerializer(profile)
@@ -445,6 +696,7 @@ def stats(request):
         'total_problems': Problem.objects.count(),
         'total_topics': Topic.objects.count(),
         'total_study_plans': StudyPlan.objects.count(),
+        'total_skill_nodes': SkillNode.objects.count(),
         'active_users': UserProfile.objects.count(),
     })
 
@@ -455,25 +707,21 @@ def dashboard_stats(request):
     profile = get_or_create_profile(request)
     streak, _ = Streak.objects.get_or_create(user=profile)
 
-    # Activity heatmap data (last 365 days)
     today = date.today()
     activity_data = {}
     for i in range(365):
         day = today - timedelta(days=i)
-        # Count submissions, visits, sessions on this day
         count = profile.submissions.filter(updated_at__date=day).count()
         count += profile.study_sessions.filter(started_at__date=day).count()
         count += profile.visited_channels.filter(visitors=profile, created_at__date=day).count()
         if count > 0:
-            activity_data[day.isoformat()] = min(count, 5)  # cap at 5 for heatmap intensity
+            activity_data[day.isoformat()] = min(count, 5)
 
-    # Recent activity
     recent_submissions = SubmissionSerializer(
         profile.submissions.select_related('problem').order_by('-updated_at')[:5],
         many=True
     ).data
 
-    # Topic progress
     topic_progress = []
     for topic in Topic.objects.filter(parent=None):
         total_problems = topic.problems.count()
@@ -487,12 +735,26 @@ def dashboard_stats(request):
             'percentage': round(solved / total_problems * 100, 1) if total_problems > 0 else 0,
         })
 
+    # Skill tree progress
+    skill_progress = {}
+    if profile.selected_role:
+        nodes = SkillNode.objects.filter(role_path=profile.selected_role)
+        total_nodes = nodes.count()
+        completed_nodes = UserSkillNode.objects.filter(user=profile, node__in=nodes, status='completed').count()
+        skill_progress = {
+            'role_name': profile.selected_role.name,
+            'total_nodes': total_nodes,
+            'completed_nodes': completed_nodes,
+            'percentage': round(completed_nodes / total_nodes * 100, 1) if total_nodes > 0 else 0,
+        }
+
     return Response({
         'profile': UserProfileSerializer(profile).data,
         'streak': StreakSerializer(streak).data,
         'activity_heatmap': activity_data,
         'recent_submissions': recent_submissions,
         'topic_progress': topic_progress,
+        'skill_progress': skill_progress,
         'solved_by_difficulty': {
             'beginner': profile.submissions.filter(problem__difficulty='beginner', status='solved').count(),
             'easy': profile.submissions.filter(problem__difficulty='easy', status='solved').count(),

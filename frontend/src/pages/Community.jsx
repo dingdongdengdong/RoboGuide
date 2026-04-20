@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
-import { MessageSquare, ThumbsUp, Send, Filter, User } from 'lucide-react';
+import { MessageSquare, ThumbsUp, Send, User } from 'lucide-react';
 
 export default function Community() {
   const [discussions, setDiscussions] = useState([]);

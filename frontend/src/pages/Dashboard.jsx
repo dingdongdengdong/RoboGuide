@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
 import Heatmap from '../components/Heatmap';
-import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight } from 'lucide-react';
+import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight, TreePine, Map, Briefcase } from 'lucide-react';
 
 const diffColors = {
   beginner: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
@@ -30,6 +30,28 @@ export default function Dashboard() {
         </h1>
         <p className="text-gray-400">Track your progress, solve problems, and climb the leaderboard.</p>
       </div>
+
+      {/* Selected Role Banner */}
+      {profile?.selected_role && (
+        <div className="bg-dark-800 border border-dark-600/30 rounded-2xl p-4 mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent-cyan/10 flex items-center justify-center">
+              <Map className="w-5 h-5 text-accent-cyan" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-500">Current Path</p>
+              <p className="text-sm font-bold text-white">{profile.selected_role.name}</p>
+            </div>
+          </div>
+          <Link
+            to={`/skill-tree/${profile.selected_role.slug}`}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-cyan/10 text-accent-cyan text-xs font-medium hover:bg-accent-cyan/20 transition-colors"
+          >
+            <TreePine className="w-3.5 h-3.5" />
+            View Skill Tree
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <StatCard icon={BookOpen} label="Solved" value={totalSolved} color="text-emerald-400" />
@@ -77,6 +99,29 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* Skill Tree Progress */}
+      {dashboard?.skill_progress?.total_nodes > 0 && (
+        <div className="bg-dark-800 border border-dark-600/30 rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <TreePine className="w-5 h-5 text-purple-400" />
+              Skill Tree Progress
+            </h3>
+            <span className="text-sm font-bold text-white">{dashboard.skill_progress.percentage}%</span>
+          </div>
+          <div className="w-full h-2.5 bg-dark-700 rounded-full overflow-hidden mb-2">
+            <div
+              className="h-full bg-gradient-to-r from-purple-400 to-accent-cyan rounded-full transition-all"
+              style={{ width: `${dashboard.skill_progress.percentage}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between text-xs text-gray-500">
+            <span>{dashboard.skill_progress.completed_nodes} / {dashboard.skill_progress.total_nodes} nodes completed</span>
+            <span className="text-gray-400">{dashboard.skill_progress.role_name}</span>
+          </div>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-6 mb-8">
         {/* Topic Progress */}

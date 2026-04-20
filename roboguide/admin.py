@@ -1,9 +1,16 @@
 from django.contrib import admin
 from .models import (
-    Topic, YouTubeChannel, GitHubProject, RolePath, Problem, Submission,
-    Discussion, Note, Bookmark, StudyPlan, StudyPlanItem, DailyChallenge,
-    StudySession, Streak, Badge, Quest, UserProfile, LeaderboardEntry
+    Avatar, Topic, YouTubeChannel, GitHubProject, RolePath, SkillNode, UserSkillNode,
+    Problem, Submission, Discussion, Note, Bookmark, StudyPlan, StudyPlanItem,
+    DailyChallenge, StudySession, Streak, Badge, Quest, UserProfile, LeaderboardEntry
 )
+
+
+@admin.register(Avatar)
+class AvatarAdmin(admin.ModelAdmin):
+    list_display = ('name', 'style', 'unlock_level', 'unlock_xp', 'is_default')
+    list_filter = ('style', 'is_default')
+    search_fields = ('name',)
 
 
 @admin.register(Topic)
@@ -35,6 +42,20 @@ class RolePathAdmin(admin.ModelAdmin):
     list_display = ('name', 'slug', 'difficulty', 'color')
     prepopulated_fields = {'slug': ('name',)}
     filter_horizontal = ('recommended_channels', 'recommended_projects', 'recommended_topics')
+
+
+@admin.register(SkillNode)
+class SkillNodeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'role_path', 'node_type', 'x_position', 'y_position')
+    list_filter = ('role_path', 'node_type')
+    search_fields = ('name', 'description')
+    filter_horizontal = ('prerequisites', 'linked_channels', 'linked_projects', 'linked_problems', 'linked_quests')
+
+
+@admin.register(UserSkillNode)
+class UserSkillNodeAdmin(admin.ModelAdmin):
+    list_display = ('user', 'node', 'status', 'completed_at')
+    list_filter = ('status',)
 
 
 @admin.register(Problem)
@@ -118,7 +139,7 @@ class QuestAdmin(admin.ModelAdmin):
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
-    list_display = ('username', 'display_name', 'selected_role', 'xp', 'level', 'get_solved_count')
+    list_display = ('username', 'display_name', 'user', 'selected_role', 'xp', 'level', 'get_solved_count')
     filter_horizontal = ('badges', 'completed_quests', 'visited_channels', 'visited_projects')
 
     def get_solved_count(self, obj):
