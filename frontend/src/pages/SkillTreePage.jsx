@@ -1,15 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
 import { api } from '../api';
 import { TreePine, Lock, CheckCircle2, Circle, Play, Trophy, ExternalLink } from 'lucide-react';
 
 const NODE_COLORS = {
-  root: { bg: 'bg-emerald-500/20', border: 'border-emerald-500', text: 'text-emerald-400', dot: 'bg-emerald-500' },
-  skill: { bg: 'bg-accent-cyan/20', border: 'border-accent-cyan', text: 'text-accent-cyan', dot: 'bg-accent-cyan' },
-  micro_topic: { bg: 'bg-blue-500/20', border: 'border-blue-500', text: 'text-blue-400', dot: 'bg-blue-500' },
-  quest_gate: { bg: 'bg-purple-500/20', border: 'border-purple-500', text: 'text-purple-400', dot: 'bg-purple-500' },
-  project: { bg: 'bg-orange-500/20', border: 'border-orange-500', text: 'text-orange-400', dot: 'bg-orange-500' },
+  root: { bg: 'bg-emerald-500/20', border: 'border-emerald-500', text: 'text-emerald-400', dot: 'bg-emerald-500', line: '#10b981' },
+  skill: { bg: 'bg-accent-cyan/20', border: 'border-accent-cyan', text: 'text-accent-cyan', dot: 'bg-accent-cyan', line: '#22d3ee' },
+  micro_topic: { bg: 'bg-blue-500/20', border: 'border-blue-500', text: 'text-blue-400', dot: 'bg-blue-500', line: '#3b82f6' },
+  quest_gate: { bg: 'bg-purple-500/20', border: 'border-purple-500', text: 'text-purple-400', dot: 'bg-purple-500', line: '#a855f7' },
+  project: { bg: 'bg-orange-500/20', border: 'border-orange-500', text: 'text-orange-400', dot: 'bg-orange-500', line: '#f97316' },
 };
 
 const STATUS_ICONS = {
@@ -18,12 +18,11 @@ const STATUS_ICONS = {
   locked: <Lock className="w-4 h-4 text-gray-500" />,
 };
 
-function SkillNodeCard({ node, onComplete, profile }) {
+function SkillNodeCard({ node, onComplete, cardRef }) {
   const status = node.user_status?.status || 'locked';
   const colors = NODE_COLORS[node.node_type] || NODE_COLORS.skill;
   const isCompleted = status === 'completed';
   const isAvailable = status === 'available';
-  const isLocked = status === 'locked';
 
   const handleComplete = async () => {
     if (!isAvailable) return;
@@ -36,11 +35,15 @@ function SkillNodeCard({ node, onComplete, profile }) {
   };
 
   return (
-    <div className={`relative rounded-xl border p-4 w-56 transition-all ${
-      isCompleted ? 'border-emerald-500/40 bg-emerald-500/5' :
-      isAvailable ? `${colors.border} ${colors.bg}` :
-      'border-dark-700 bg-dark-800/50 opacity-60'
-    }`}>
+    <div
+      ref={cardRef}
+      data-node-id={node.id}
+      className={`relative rounded-xl border p-4 w-56 transition-all z-10 ${
+        isCompleted ? 'border-emerald-500/40 bg-emerald-500/5' :
+        isAvailable ? `${colors.border} ${colors.bg}` :
+        'border-dark-700 bg-dark-800/50 opacity-60'
+      }`}
+    >
       <div className="flex items-start justify-between mb-2">
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${colors.bg}`}>
           {STATUS_ICONS[status] || <Circle className="w-4 h-4 text-gray-500" />}
@@ -54,7 +57,6 @@ function SkillNodeCard({ node, onComplete, profile }) {
       </h3>
       <p className="text-xs text-gray-400 line-clamp-2 mb-3">{node.description}</p>
 
-      {/* Linked resources */}
       {node.linked_resources && (
         <div className="flex flex-wrap gap-1 mb-3">
           {node.linked_resources.problems?.map(p => (
@@ -86,10 +88,86 @@ function SkillNodeCard({ node, onComplete, profile }) {
   );
 }
 
-function TreeConnections({ nodes }) {
-  // Simple SVG overlay for connections between parent-child nodes
-  // Since we don't have exact DOM positions, we draw based on parent relationships
-  return null; // Simplified: connections are implied by layout
+function ConnectionSvg({ containerRef, nodes }) {
+  const [paths, setPaths] = useState([]);
+
+  useLayoutEffect(() => {
+    if (!containerRef.current || !nodes.length) return;
+
+    const container = containerRef.current.getBoundingClientRect();
+    const nodeEls = containerRef.current.querySelectorAll('[data-node-id]');
+    const positions = {};
+
+    nodeEls.forEach((el) => {
+      const id = parseInt(el.getAttribute('data-node-id'));
+      const rect = el.getBoundingClientRect();
+      positions[id] = {
+        x: rect.left + rect.width / 2 - container.left,
+        y: rect.top + rect.height / 2 - container.top,
+        top: rect.top - container.top,
+        bottom: rect.bottom - container.top,
+      };
+    });
+
+    const newPaths = [];
+
+    nodes.forEach((node) => {
+      const childPos = positions[node.id];
+      if (!childPos) return;
+
+      // Parent connection
+      if (node.parent) {
+        const parentPos = positions[node.parent];
+        if (parentPos) {
+          newPaths.push({
+            key: `parent-${node.parent}-${node.id}`,
+            d: bezierPath(parentPos.x, parentPos.bottom, childPos.x, childPos.top),
+            color: NODE_COLORS[node.node_type]?.line || '#64748b',
+            dashed: false,
+          });
+        }
+      }
+
+      // Prerequisite connections
+      (node.prerequisites || []).forEach((prereqId) => {
+        const prereqPos = positions[prereqId];
+        if (prereqPos) {
+          newPaths.push({
+            key: `prereq-${prereqId}-${node.id}`,
+            d: bezierPath(prereqPos.x, prereqPos.bottom, childPos.x, childPos.top),
+            color: '#64748b',
+            dashed: true,
+          });
+        }
+      });
+    });
+
+    setPaths(newPaths);
+  }, [nodes, containerRef]);
+
+  return (
+    <svg
+      className="absolute inset-0 pointer-events-none z-0"
+      style={{ width: '100%', height: '100%' }}
+    >
+      {paths.map((p) => (
+        <path
+          key={p.key}
+          d={p.d}
+          fill="none"
+          stroke={p.color}
+          strokeWidth={p.dashed ? 1.5 : 2}
+          strokeDasharray={p.dashed ? '6 4' : 'none'}
+          opacity={0.5}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function bezierPath(x1, y1, x2, y2) {
+  const midY = (y1 + y2) / 2;
+  return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
 }
 
 export default function SkillTreePage() {
@@ -97,6 +175,7 @@ export default function SkillTreePage() {
   const { profile, showToast, refresh } = useGame();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const containerRef = useRef(null);
 
   const loadTree = useCallback(async () => {
     try {
@@ -139,14 +218,16 @@ export default function SkillTreePage() {
 
   // Group nodes by row (y_position) for layout
   const rows = {};
-  nodes.forEach(node => {
+  nodes.forEach((node) => {
     const y = Math.round(node.y_position);
     if (!rows[y]) rows[y] = [];
     rows[y].push(node);
   });
-  const sortedRows = Object.keys(rows).sort((a, b) => a - b).map(y => rows[y].sort((a, b) => a.x_position - b.x_position));
+  const sortedRows = Object.keys(rows)
+    .sort((a, b) => a - b)
+    .map((y) => rows[y].sort((a, b) => a.x_position - b.x_position));
 
-  const completedCount = nodes.filter(n => n.user_status?.status === 'completed').length;
+  const completedCount = nodes.filter((n) => n.user_status?.status === 'completed').length;
   const totalCount = nodes.length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -164,10 +245,14 @@ export default function SkillTreePage() {
             {role.job_titles?.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {role.job_titles.map((title, i) => (
-                  <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-dark-700 text-gray-300 border border-dark-600">{title}</span>
+                  <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-dark-700 text-gray-300 border border-dark-600">
+                    {title}
+                  </span>
                 ))}
                 {role.salary_range && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">{role.salary_range}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    {role.salary_range}
+                  </span>
                 )}
               </div>
             )}
@@ -181,18 +266,29 @@ export default function SkillTreePage() {
               </div>
             </div>
             <div className="w-40 h-2 bg-dark-600 rounded-full mt-2 overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-accent-cyan to-accent-purple rounded-full" style={{ width: `${progressPct}%` }} />
+              <div
+                className="h-full bg-gradient-to-r from-accent-cyan to-accent-purple rounded-full"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
           </div>
         </div>
 
         {/* Skill Tree Visualization */}
-        <div className="bg-dark-800/50 border border-dark-700 rounded-2xl p-6 overflow-x-auto">
-          <div className="min-w-max">
+        <div
+          ref={containerRef}
+          className="relative bg-dark-800/50 border border-dark-700 rounded-2xl p-6 overflow-x-auto"
+        >
+          <ConnectionSvg containerRef={containerRef} nodes={nodes} />
+          <div className="relative z-10 min-w-max">
             {sortedRows.map((row, rowIdx) => (
               <div key={rowIdx} className="flex items-center justify-center gap-6 mb-8">
-                {row.map(node => (
-                  <SkillNodeCard key={node.id} node={node} onComplete={handleComplete} profile={profile} />
+                {row.map((node) => (
+                  <SkillNodeCard
+                    key={node.id}
+                    node={node}
+                    onComplete={handleComplete}
+                  />
                 ))}
               </div>
             ))}

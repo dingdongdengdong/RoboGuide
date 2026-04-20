@@ -148,7 +148,7 @@ SOCIAL_AUTH_PIPELINE = (
     'roboguide.pipeline.migrate_anonymous_profile',
 )
 
-SOCIAL_AUTH_LOGIN_REDIRECT_URL = '/'
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = '/?auth=success'
 SOCIAL_AUTH_LOGIN_ERROR_URL = '/login/error/'
 
 

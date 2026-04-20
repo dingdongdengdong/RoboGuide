@@ -203,7 +203,7 @@ def skill_tree(request, role_slug):
 
 @api_view(['POST'])
 def complete_skill_node(request, node_id):
-    """Mark a skill node as completed."""
+    """Mark a skill node as completed. Validates linked resources."""
     profile = get_or_create_profile(request)
     node = get_object_or_404(SkillNode, id=node_id)
 
@@ -215,6 +215,41 @@ def complete_skill_node(request, node_id):
         ).count()
         if completed < len(prereq_ids):
             return Response({'detail': 'Prerequisites not completed'}, status=400)
+
+    # Validate linked resources
+    missing = []
+
+    linked_problem_ids = list(node.linked_problems.values_list('id', flat=True))
+    if linked_problem_ids:
+        solved_count = Submission.objects.filter(
+            user=profile, problem_id__in=linked_problem_ids, status='solved'
+        ).count()
+        if solved_count < len(linked_problem_ids):
+            missing.append(f'Solve all linked problems ({solved_count}/{len(linked_problem_ids)} done)')
+
+    linked_quest_ids = list(node.linked_quests.values_list('id', flat=True))
+    if linked_quest_ids:
+        completed_quest_count = profile.completed_quests.filter(id__in=linked_quest_ids).count()
+        if completed_quest_count < len(linked_quest_ids):
+            missing.append(f'Complete all linked quests ({completed_quest_count}/{len(linked_quest_ids)} done)')
+
+    linked_channel_ids = list(node.linked_channels.values_list('id', flat=True))
+    if linked_channel_ids:
+        visited_channel_count = profile.visited_channels.filter(id__in=linked_channel_ids).count()
+        if visited_channel_count < len(linked_channel_ids):
+            missing.append(f'Visit all linked channels ({visited_channel_count}/{len(linked_channel_ids)} done)')
+
+    linked_project_ids = list(node.linked_projects.values_list('id', flat=True))
+    if linked_project_ids:
+        visited_project_count = profile.visited_projects.filter(id__in=linked_project_ids).count()
+        if visited_project_count < len(linked_project_ids):
+            missing.append(f'Visit all linked projects ({visited_project_count}/{len(linked_project_ids)} done)')
+
+    if missing:
+        return Response({
+            'detail': 'Complete the linked resources before finishing this node',
+            'missing': missing,
+        }, status=400)
 
     progress, _ = UserSkillNode.objects.update_or_create(
         user=profile,

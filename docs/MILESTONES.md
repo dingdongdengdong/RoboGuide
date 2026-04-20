@@ -38,27 +38,24 @@
 ### 🔴 High Priority — Incomplete
 
 #### 2.1 OAuth Frontend Callback Flow
-- **What's Missing:** The frontend has login buttons linking to `/auth/login/github/` and `/auth/login/google-oauth2/`, but there is **no handling for the redirect back** after OAuth completes. Django redirects to `/` (SOCIAL_AUTH_LOGIN_REDIRECT_URL), but the SPA doesn't know auth state changed until the next GameContext poll (30s interval).
-- **Blocker:** Need a post-login handler — either:
-  1. Django redirects to `/?auth=success` and frontend intercepts it to immediately refetch `me`, OR
-  2. Use a small popup window for OAuth that posts a message back to the parent window.
-- **File to Touch:** `frontend/src/context/GameContext.jsx` (add mount-time auth check), `frontend/src/pages/Profile.jsx` (login button behavior)
-- **Risk:** Users see stale anonymous state after login; may refresh manually and lose the "migration succeeded" toast.
+- **Status:** ✅ Fixed
+- **What was done:** Changed `SOCIAL_AUTH_LOGIN_REDIRECT_URL` to `/?auth=success`. GameContext detects `?auth=success` on mount, strips the param, shows "Welcome back! Syncing..." toast, and immediately calls `fetchAll()`.
+- **File changed:** `Find_Path_AI/settings.py`, `frontend/src/context/GameContext.jsx`
 
 #### 2.2 Skill Tree Visual Connections
-- **What's Missing:** Nodes are laid out in rows but there are **no SVG connecting lines** between parents/children or prerequisites. The `TreeConnections` component in `SkillTreePage.jsx` returns `null`.
-- **Blocker:** Need to measure DOM positions after render and draw SVG `<path>` elements (bezier curves) between nodes. This requires `useRef` + `useLayoutEffect` + `getBoundingClientRect` math.
-- **Alternative:** Use a library like `react-flow` or `@xyflow/react` instead of the hand-rolled layout.
-- **File to Touch:** `frontend/src/pages/SkillTreePage.jsx`
+- **Status:** ✅ Implemented
+- **What was done:** Added `ConnectionSvg` component that measures DOM positions of all node cards via `getBoundingClientRect` in `useLayoutEffect`, then draws SVG bezier curves (`M x y C ...`) connecting parent→child (solid) and prerequisites→node (dashed). Lines use node-type-specific colors.
+- **File changed:** `frontend/src/pages/SkillTreePage.jsx`
 
 #### 2.3 Skill Node Completion Tied to Real Progress
-- **What's Missing:** Clicking "Mark Complete" on a skill node instantly marks it complete with **no validation** against actual problem solving, resource visiting, or quest completion. The backend `complete_skill_node` view checks prerequisites but doesn't verify the user actually did the linked work.
-- **Blocker:** Need to define what "completing" a node means:
-  - For `linked_problems`: check if user has `status='solved'` submissions for ALL linked problems
-  - For `linked_quests`: check if user has completed the linked quest
-  - For `linked_channels`/`linked_projects`: check if user has visited them
-- **File to Touch:** `roboguide/views.py` → `complete_skill_node()`
-- **Risk:** Users can game the system by clicking through all nodes.
+- **Status:** ✅ Implemented
+- **What was done:** `complete_skill_node` now validates ALL linked resources before allowing completion:
+  - `linked_problems`: user must have `status='solved'` submissions
+  - `linked_quests`: user must have completed the quest
+  - `linked_channels`: user must have visited the channel
+  - `linked_projects`: user must have visited the project
+  Returns 400 with detailed `missing` array if requirements aren't met.
+- **File changed:** `roboguide/views.py`
 
 #### 2.4 RolePath Job/Salary Display on Main Pages
 - **What's Missing:** `job_titles` and `salary_range` are seeded and returned by API but **never rendered** on the Dashboard, Resources page, or RolePath component (`frontend/src/components/RolePath.jsx`).

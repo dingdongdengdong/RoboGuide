@@ -26,22 +26,21 @@ RoboGuide has evolved from a **gamified content directory** into a **structured 
 ## 2. Improvement Scenarios
 
 ### Scenario 1: Structured Skill-Tree Roadmaps
-**Status:** 🟡 Partially Complete
+**Status:** 🟢 Mostly Complete
 
 **What's Built:**
 - `SkillNode` model with prerequisites, linked resources (problems, quests, channels, projects), and position coordinates
 - `UserSkillNode` junction tracking completion status
-- Frontend page `/skill-tree/:roleSlug` with node cards, status indicators, progress bar
+- Frontend page `/skill-tree/:roleSlug` with node cards, status indicators, progress bar, **SVG bezier connection lines**
+- **Node completion validates linked resources** (problems must be solved, quests completed, channels/projects visited)
 - 40 nodes seeded across 6 role paths
 
 **What's Missing:**
-- ❌ SVG connecting lines between parent/child nodes and prerequisites
-- ❌ Node completion is a single button click with **no validation** against linked problems/quests/visits
 - ❌ No "skip prerequisite" option for experienced users (Carlos's need)
 - ❌ Mobile layout is untested and likely breaks with many nodes per row
 
 **Impact:** ↑ Role selection conversion, ↑ Session duration, ↓ Bounce rate  
-**Priority:** 🔴 High (finish the UX polish)
+**Priority:** 🟡 Medium (add skip-prereq + mobile polish)
 
 ---
 
@@ -98,20 +97,20 @@ RoboGuide has evolved from a **gamified content directory** into a **structured 
 ---
 
 ### Scenario 6: Persistent Accounts & Cross-Device Sync
-**Status:** 🟡 Partially Complete
+**Status:** 🟢 Mostly Complete
 
 **What's Built:**
 - ✅ OAuth 2.0 (GitHub + Google) via `social-auth-app-django`
 - ✅ Anonymous profile migration on first login (XP, submissions, streaks, bookmarks, notes, badges, quests)
 - ✅ Frontend auth state tracking (`isAuthenticated`, `user`)
+- ✅ **Instant auth refresh** after OAuth redirect (`/?auth=success` detected on mount, immediate `fetchAll()`)
 
 **What's Missing:**
-- ❌ No instant auth state refresh after OAuth redirect (users see stale anonymous state until next 30s poll)
 - ❌ No "Continue as Guest" / "Link Account Later" explicit flow
 - ❌ OAuth env setup not documented for new developers
 
 **Impact:** ↑ Retention, ↑ Cross-device usage, enables social features  
-**Priority:** 🔴 High (close the loop)
+**Priority:** 🟡 Medium (polish the guest flow + docs)
 
 ---
 
@@ -206,10 +205,10 @@ RoboGuide has evolved from a **gamified content directory** into a **structured 
 ### 5.2 Recommended Roadmap (Next 3 Sprints)
 
 #### Sprint 1 — "Polish the Foundation"
-- [ ] **OAuth instant refresh** — Fix redirect-to-SPA auth state sync
-- [ ] **Skill tree SVG connections** — Draw lines between nodes (or adopt `react-flow`)
-- [ ] **Node completion validation** — Tie completion to linked problems/quests/visits
-- [ ] **Surface career data** — Show job titles + salary on RolePath cards and Dashboard
+- [x] **OAuth instant refresh** — Fix redirect-to-SPA auth state sync
+- [x] **Skill tree SVG connections** — Draw SVG bezier lines between nodes
+- [x] **Node completion validation** — Tie completion to linked problems/quests/visits
+- [x] **Surface career data** — Show job titles + salary on RolePath cards and Dashboard
 
 #### Sprint 2 — "Discovery & Sharing"
 - [ ] **Global search UI** — Replace nav search with real `/api/search/` integration

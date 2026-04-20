@@ -59,10 +59,17 @@ export function GameProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Handle OAuth redirect instant refresh
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('auth') === 'success') {
+      url.searchParams.delete('auth');
+      window.history.replaceState({}, '', url.toString());
+      showToast('Welcome back! Syncing your progress...', 'success');
+    }
     fetchAll();
     const interval = setInterval(fetchAll, 30000);
     return () => clearInterval(interval);
-  }, [fetchAll]);
+  }, [fetchAll, showToast]);
 
   const selectRole = useCallback(async (roleId) => {
     try {
