@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
+import { useState, useEffect } from 'react';
+import { api } from '../api';
 import Heatmap from '../components/Heatmap';
-import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight, TreePine, Map, Briefcase } from 'lucide-react';
+import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight, TreePine, Map, Briefcase, DollarSign } from 'lucide-react';
 
 const diffColors = {
   beginner: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
@@ -12,9 +14,7 @@ const diffColors = {
 };
 
 export default function Dashboard() {
-  const { profile, dashboard, dailyChallenge, stats, topics } = useGame();
-
-  if (!dashboard) return null;
+  const { profile, dashboard, dailyChallenge, stats, topics } = useGame();\n  const [recommendations, setRecommendations] = useState([]);\n\n  useEffect(() => {\n    api.getRecommendations().then(setRecommendations).catch(() => {});\n  }, []);\n\n  if (!dashboard) return null;
 
   const { streak, activity_heatmap, topic_progress, solved_by_difficulty, recent_submissions } = dashboard;
 
