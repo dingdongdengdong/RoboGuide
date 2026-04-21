@@ -102,9 +102,9 @@
 - **What's Missing:** `UserProfile.portfolio_public` exists but the Profile page has **no toggle** for it.
 - **File to Touch:** `frontend/src/pages/Profile.jsx`
 
-#### 2.12 OAuth Environment Variables in Production
-- **What's Missing:** `SOCIAL_AUTH_GITHUB_KEY` and `SOCIAL_AUTH_GOOGLE_OAUTH2_KEY` are empty unless env vars are set. **No documentation** on how to create GitHub/Google OAuth apps and configure them.
-- **File to Touch:** `docs/DevOps.md` or create `docs/OAUTH_SETUP.md`
+#### 2.12 OAuth Environment Variables in Production | ✅ Completed
+|- **Status:** Full guide added to `docs/DevOps.md` ##7-9 (env vars, setup steps, CORS/prod settings).
+|- **Verification:** GitHub/Google app callbacks documented, env table, security headers.
 
 ---
 
@@ -118,7 +118,7 @@
 | **Leaderboard recalculation is O(n)** | 🟡 Medium | `leaderboard()` view loops over ALL `UserProfile` objects and updates ranks. With >1000 users this will be slow. Should use a materialized view or periodic celery task. |
 | **Frontend `TreeConnections` TODO** | 🟡 Medium | `SkillTreePage.jsx` has a placeholder `TreeConnections` component that returns `null`. This was left as a known gap. |
 | **No avatar rarity colors in seed** | 🟢 Low | `Avatar.rarity` field exists but the seed script doesn't set it for most avatars. Frontend handles default `common` gracefully. |
-| **CORS in production** | 🟢 Low | `CORS_ALLOWED_ORIGINS` only includes `localhost:5173`. For deployed domain, add the production URL. |
+#### **CORS in production** | ✅ Resolved | Documented in DevOps.md ##9 with prod example. Update `settings.py` on deploy.
 
 ---
 

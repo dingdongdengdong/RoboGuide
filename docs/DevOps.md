@@ -143,3 +143,110 @@ class Problem(models.Model):
 # 30-day retention
 find /backups -name "roboguide-*.sql.gz" -mtime +30 -delete
 ```
+
+## 7. Production Environment & Secrets
+
+| Var | Purpose | Example |
+|----|---------|---------|
+| DEBUG | Debug mode | False |
+| SECRET_KEY | Django signing | django-insecure-... (generate new 50+ chars) |
+| ALLOWED_HOSTS | Hosts | ['yourdomain.com', 'www.yourdomain.com'] |
+| CORS_ALLOWED_ORIGINS | Frontend | ['https://yourdomain.com'] |
+| DATABASE_URL | Postgres | postgres://user:pass@host:5432/roboguide |
+| REDIS_URL | Cache/Sessions | redis://host:6379/0 |
+| SOCIAL_AUTH_GITHUB_KEY | OAuth Client ID | ghapp_... |
+| SOCIAL_AUTH_GITHUB_SECRET | OAuth Secret | ghapp_secret_... |
+| SOCIAL_AUTH_GOOGLE_OAUTH2_KEY | Google Client ID | ...apps.googleusercontent.com |
+| SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET | Google Secret | GOCSPX-... |
+
+**Secrets Management:** Use Railway/Render vars, Doppler, AWS SSM, or 1Password.
+
+## 8. OAuth Setup Guide
+
+### GitHub App
+1. Visit https://github.com/settings/apps/new
+2. App name: Find_Path_AI (or RoboGuide)
+3. Homepage URL: `https://yourdomain.com`
+4. User authorization callback URL: `https://yourdomain.com/auth/complete/github/`
+5. Copy Client ID/Secret to .env
+
+### Google OAuth
+1. https://console.cloud.google.com/apis/credentials/consent
+2. New OAuth consent screen → External
+3. Create OAuth client (Web application)
+4. Authorized redirect URIs: `https://yourdomain.com/auth/complete/google-oauth2/`
+5. Copy Client ID/Secret to .env
+
+**Redirect after login:** `SOCIAL_AUTH_LOGIN_REDIRECT_URL=https://yourdomain.com/?auth=success`
+
+## 9. CORS & Security Headers
+
+Update `Find_Path_AI/settings.py`:
+
+```python
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://yourdomain.com",  # Add prod domain
+]
+
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    "yourdomain.com",
+]
+
+# Production
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_BROWSER_XSS_FILTER = True
+X_FRAME_OPTIONS = 'DENY'
+```
+
+## 10. Minimal CI Pipeline
+
+File: `.github/workflows/ci.yml`
+
+```yaml
+name: CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - run: pipx install black isort ruff
+    - run: black --check .
+    - run: isort --check .
+    - run: ruff check .
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+    - run: cd frontend && npm ci && CI=true npm run build
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - run: docker build -t findpath-ai .
+```
+
+## 11. Rollback Procedures
+
+1. `docker compose down --volumes --remove-orphans`
+2. `git reset --hard HEAD~1` (dangerous; prefer `git revert <commit>`)
+3. `docker compose up -d --build`
+4. Verify health: `curl -f http://localhost/api/health/` (add endpoint if missing)

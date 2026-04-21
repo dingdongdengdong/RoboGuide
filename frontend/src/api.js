@@ -70,10 +70,12 @@ export const api = {
   // Gamification
   getProfile: () => fetchJSON(`${API_BASE}/profile/`),
   updateProfile: (data) => fetchJSON(`${API_BASE}/profile/`, { method: 'POST', body: JSON.stringify(data) }),
+  getPublicPortfolio: (username) => fetchJSON(`${API_BASE}/portfolio/${encodeURIComponent(username)}/`),
   getBadges: () => fetchJSON(`${API_BASE}/badges/`),
   getQuests: () => fetchJSON(`${API_BASE}/quests/`),
   getLeaderboard: () => fetchJSON(`${API_BASE}/leaderboard/`),
   getStats: () => fetchJSON(`${API_BASE}/stats/`),
-  getDashboard: () => fetchJSON(`${API_BASE}/dashboard/`),
+    getDashboard: () => fetchJSON(`${API_BASE}/dashboard/`),\n  getRecommendations: () => fetchJSON(`${API_BASE}/recommendations/`),
+  search: (query) => fetchJSON(`${API_BASE}/search/?q=${encodeURIComponent(query)}`),
   visitResource: (data) => fetchJSON(`${API_BASE}/visit/`, { method: 'POST', body: JSON.stringify(data) }),
 };

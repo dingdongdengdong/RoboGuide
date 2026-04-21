@@ -12,6 +12,7 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import Avatars from './pages/Avatars';
 import SkillTreePage from './pages/SkillTreePage';
 import Profile from './pages/Profile';
+import PublicPortfolio from './pages/PublicPortfolio';
 
 function App() {
   const { loading } = useGame();
@@ -33,6 +34,7 @@ function App() {
         <Route path="/avatars" element={<Avatars />} />
         <Route path="/skill-tree/:roleSlug" element={<SkillTreePage />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/u/:username" element={<PublicPortfolio />} />
       </Route>
     </Routes>
   );

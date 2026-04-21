@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useGame } from '../context/GameContext';
 import { Play, Github, Users, Star, ExternalLink, Tag, Filter, Bookmark, Search } from 'lucide-react';
@@ -42,28 +43,44 @@ const ghColors = {
 };
 
 export default function Resources() {
+  const [searchParams] = useSearchParams();
   const [channels, setChannels] = useState([]);
   const [projects, setProjects] = useState([]);
   const [ytFilter, setYtFilter] = useState('');
   const [ghFilter, setGhFilter] = useState('');
-  const [activeTab, setActiveTab] = useState('youtube');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'github' ? 'github' : 'youtube');
   const { visitChannel, visitProject } = useGame();
+  const search = searchParams.get('search') || '';
 
   useEffect(() => {
-    const params = ytFilter ? `?category=${ytFilter}` : '';
-    api.getChannels(params).then(setChannels);
-  }, [ytFilter]);
+    const tab = searchParams.get('tab');
+    if (tab === 'youtube' || tab === 'github') {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
-    const params = ghFilter ? `?category=${ghFilter}` : '';
-    api.getProjects(params).then(setProjects);
-  }, [ghFilter]);
+    const params = new URLSearchParams();
+    if (ytFilter) params.set('category', ytFilter);
+    if (search) params.set('search', search);
+    api.getChannels(params.toString() ? `?${params.toString()}` : '').then(setChannels);
+  }, [ytFilter, search]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (ghFilter) params.set('category', ghFilter);
+    if (search) params.set('search', search);
+    api.getProjects(params.toString() ? `?${params.toString()}` : '').then(setProjects);
+  }, [ghFilter, search]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2">Resources</h1>
         <p className="text-gray-400">Curated YouTube channels and GitHub projects for robotics engineers.</p>
+        {search && (
+          <p className="text-xs text-accent-cyan mt-2">Filtered by search: "{search}"</p>
+        )}
       </div>
 
       <div className="flex items-center gap-2 mb-6">
