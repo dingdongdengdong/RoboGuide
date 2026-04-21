@@ -40,8 +40,22 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="text-xs text-gray-500">Current Path</p>
-              <p className="text-sm font-bold text-white">{profile.selected_role.name}</p>
-            </div>
+<p className="text-sm font-bold text-white">{profile.selected_role.name}</p>
+                    <div className="flex flex-wrap gap-1.5 mt-1">
+                      {profile.selected_role.job_titles?.slice(0, 2).map((title, i) => (
+                        <span key={i} className="text-[10px] px-1.5 py-0.5 rounded-md bg-dark-800 border border-dark-600/30 text-gray-400 flex items-center gap-1">
+                          <Briefcase className="w-2.5 h-2.5" />
+                          {title}
+                        </span>
+                      ))}
+                      {profile.selected_role.salary_range && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-1">
+                          <DollarSign className="w-2.5 h-2.5" />
+                          {profile.selected_role.salary_range}
+                        </span>
+                      )}
+                    </div>
+    </div>
           </div>
           <Link
             to={`/skill-tree/${profile.selected_role.slug}`}
@@ -202,11 +216,32 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
+      </div>
+    </div>
+
+    {/* Recommendations */}
+    {recommendations.length > 0 && (
+      <div className="bg-dark-800 border border-dark-600/30 rounded-2xl p-6 mb-8">
+        <div className="flex items-center gap-2 mb-4">
+          <TrendingUp className="w-5 h-5 text-accent-purple" />
+          <h3 className="text-lg font-bold text-white">Recommended for You</h3>
+        </div>
+        <div className="space-y-3 max-h-72 overflow-y-auto">
+          {recommendations.map((rec, i) => (
+            <Link 
+              key={i}
+              to={`/problems/${rec.slug || rec.id}` || '#'}
+              className="block p-3 rounded-xl bg-dark-700/30 border border-dark-600/20 hover:bg-dark-600/30 transition-all"
+            >
+              <div className="font-medium text-white mb-1 line-clamp-2">{rec.title}</div>
+              <div className="text-xs text-gray-400 capitalize">{rec.type || rec.category}</div>
+            </Link>
+          ))}
         </div>
       </div>
+    )}
 
-      {/* Quick Actions */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {/* Quick Actions */}<div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <QuickActionCard to="/problems" icon={BookOpen} label="Problem Library" desc={`${totalProblems} problems`} color="cyan" />
         <QuickActionCard to="/study-plans" icon={Target} label="Study Plans" desc="3 guided paths" color="purple" />
         <QuickActionCard to="/resources" icon={Star} label="Resources" desc="Channels & repos" color="gold" />
