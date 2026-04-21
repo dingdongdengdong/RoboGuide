@@ -686,3 +686,19 @@ class Command(BaseCommand):
             d = date.today() - timezone.timedelta(days=i)
             DailyChallenge.objects.create(date=d, problem=random.choice(problems), bonus_xp=25)
         self.stdout.write('Created 30 daily challenges')
+
+    # Commerce seed data (top robotics parts)
+    parts_data = [
+        {'sku': 'DC-MOTOR-12V', 'name': 'DC Motor 12V 100RPM', 'description': 'Standard brushed DC motor for robotics.', 'cost_price': '4.50', 'sell_price': '7.50', 'stock_qty': 100, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-dc-motor-12v.html'},
+        {'sku': 'SERVO-MG90S', 'name': 'MG90S Metal Gear Servo', 'description': '9g micro servo with metal gears.', 'cost_price': '2.80', 'sell_price': '5.00', 'stock_qty': 200, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-mg90s-servo.html'},
+        {'sku': 'BAT-18650-2600', 'name': '18650 Li-ion Battery 2600mAh', 'description': 'High capacity rechargeable cell.', 'cost_price': '3.20', 'sell_price': '5.50', 'stock_qty': 150, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-18650-battery.html'},
+        {'sku': 'L298N-MOTOR-DRIVER', 'name': 'L298N Dual H-Bridge Driver', 'description': 'Motor driver module for 2 DC motors.', 'cost_price': '2.00', 'sell_price': '4.00', 'stock_qty': 80, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-l298n.html'},
+        {'sku': 'HC-SR04-ULTRASONIC', 'name': 'HC-SR04 Ultrasonic Sensor', 'description': 'Distance measurement sensor.', 'cost_price': '1.20', 'sell_price': '2.50', 'stock_qty': 300, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-hc-sr04.html'},
+        {'sku': 'ESP32-WROOM', 'name': 'ESP32-WROOM-32 Dev Board', 'description': 'WiFi + Bluetooth MCU.', 'cost_price': '4.00', 'sell_price': '7.00', 'stock_qty': 60, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-esp32.html'},
+        {'sku': 'JUMPER-M-M-20CM', 'name': 'Dupont Jumper Wires Male-Male 20cm', 'description': 'Breadboard jumper cables.', 'cost_price': '0.10', 'sell_price': '0.30', 'stock_qty': 1000, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-jumper-wires.html'},
+        {'sku': 'BREADBOARD-400', 'name': '400 Point Solderless Breadboard', 'description': 'Mini breadboard for prototyping.', 'cost_price': '1.50', 'sell_price': '3.00', 'stock_qty': 120, 'supplier_fallback': 'https://www.aliexpress.com/w/wholesale-breadboard.html'},
+    ]
+    Part.objects.bulk_create([
+        Part(**data) for data in parts_data
+    ], ignore_conflicts=True)
+    print("Seeded 8 robotics parts with margin >25%.")

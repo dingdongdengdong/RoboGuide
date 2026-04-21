@@ -70,3 +70,6 @@ urlpatterns = [
     path('dashboard/', views.dashboard_stats, name='dashboard-stats'),
     path('visit/', views.visit_resource, name='visit-resource'),
 ]
+    path('parts/', views.part_list, name='part-list'),
+    path('orders/', views.order_list_create, name='order-list-create'),
+    path('orders/<int:pk>/webhook/', views.payment_webhook, name='payment-webhook'),

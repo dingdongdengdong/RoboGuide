@@ -818,3 +818,55 @@ def visit_resource(request):
     record_activity(profile)
     serializer = UserProfileSerializer(profile)
     return Response(serializer.data)
+
+
+@api_view(['GET'])
+def part_list(request):
+    parts = Part.objects.filter(stock_qty__gt=0)
+    serializer = PartSerializer(parts, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET', 'POST'])
+def order_list_create(request):
+    profile = get_or_create_profile(request)
+    if request.method == 'POST':
+        items_data = request.data.pop('items', [])
+        subtotal = Decimal('0')
+        for item_data in items_data:
+            part = get_object_or_404(Part, id=item_data['part'])
+            if part.margin < Decimal('0.25'):
+                return Response({'error': f"Part {part.sku} below 25% margin ({part.margin:.1%})"}, status=status.HTTP_400_BAD_REQUEST)
+            qty = item_data['qty']
+            subtotal += part.sell_price * qty
+        order = Order.objects.create(
+            user=profile,
+            subtotal=subtotal,
+            tax=subtotal * Decimal('0.1'),  # example 10% tax
+            total=subtotal * Decimal('1.1')
+        )
+        for item_data in items_data:
+            part = get_object_or_404(Part, id=item_data['part'])
+            OrderItem.objects.create(
+                order=order,
+                part=part,
+                qty=item_data['qty'],
+                unit_price=part.sell_price
+            )
+        serializer = OrderSerializer(order)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    orders = Order.objects.filter(user=profile).order_by('-created_at')
+    serializer = OrderSerializer(orders, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+def payment_webhook(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    data = request.data
+    # TODO: verify signature
+    if data.get('status') == 'succeeded':
+        order.status = 'paid'
+        order.payment_intent_id = data.get('payment_intent')
+        order.save()
+    return Response({'status': 'processed'})

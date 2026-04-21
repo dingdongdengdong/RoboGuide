@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bot, Menu, X, Zap, Trophy, Search, User, BookOpen, Map, LayoutGrid,
-  MessageSquare, BarChart3, TreePine, Settings, PlayCircle, Github, Tags, ScrollText
+  MessageSquare, BarChart3, TreePine, Settings, PlayCircle, Github, Tags, ScrollText,
+  Box, Wrench
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { api } from '../api';
@@ -24,8 +25,7 @@ export default function Navbar() {
     { label: 'Study Plans', href: '/study-plans', icon: Map },
     { label: 'Resources', href: '/resources', icon: Zap },
     { label: 'Community', href: '/community', icon: MessageSquare },
-    { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },
-  ];
+    { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },\n    { label: 'Parts', href: '/parts', icon: Package },\n    { label: 'Repair', href: '/repair', icon: Wrench },\n  ];
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -87,7 +87,9 @@ export default function Navbar() {
     { key: 'topic', label: 'Topics', icon: Tags },
     { key: 'channel', label: 'YouTube Channels', icon: PlayCircle },
     { key: 'project', label: 'GitHub Projects', icon: Github },
-    { key: 'quest', label: 'Quests', icon: ScrollText },
+    { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },
+    { label: 'Rent Parts', href: '/rent', icon: Box },
+    { label: 'Repair', href: '/repair', icon: Wrench },
   ];
 
   const getResultLink = (item) => {

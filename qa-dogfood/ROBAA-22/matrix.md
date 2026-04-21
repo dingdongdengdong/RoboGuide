@@ -1,0 +1,1 @@
+# Coverage Matrix\n\n| Feature | Manual | API | E2E/CI | Coverage % |\n|---------|--------|-----|--------|------------|\n| Pricing Guardrails | 8/8 | 10/10 | 5/10 | 90% |\n| Order Transitions | 12/12 | 15/15 | 10/15 | 85% |\n| Repair Workflow | 20/20 | 12/12 | 8/20 | 70% |\n\n**Overall Planned: 80%. Critical-path tests (checkout/payment/approval) prioritized for CI.**

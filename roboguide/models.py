@@ -445,3 +445,51 @@ class LeaderboardEntry(models.Model):
 
     def __str__(self):
         return f"{self.profile.username} - Rank {self.rank}"
+from decimal import Decimal
+
+
+class Part(models.Model):
+    sku = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    cost_price = models.DecimalField(max_digits=10, decimal_places=2)
+    sell_price = models.DecimalField(max_digits=10, decimal_places=2)
+    stock_qty = models.PositiveIntegerField(default=0)
+    supplier_fallback = models.CharField(max_length=200, blank=True)
+
+    @property
+    def margin(self):
+        if self.sell_price <= 0:
+            return Decimal('0.00')
+        return ((self.sell_price - self.cost_price) / self.sell_price).quantize(Decimal('0.01'))
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey('Order', on_delete=models.CASCADE, related_name='items')
+    part = models.ForeignKey('Part', on_delete=models.CASCADE)
+    qty = models.PositiveIntegerField(default=1)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)  # snapshot
+
+    @property
+    def line_total(self):
+        return self.qty * self.unit_price
+
+
+class Order(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('paid', 'Paid'),
+        ('shipped', 'Shipped'),
+        ('delivered', 'Delivered'),
+        ('cancelled', 'Cancelled'),
+    ]
+    user = models.ForeignKey('UserProfile', on_delete=models.CASCADE, related_name='orders')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    payment_intent_id = models.CharField(max_length=100, blank=True)
+    shipping_address = models.JSONField(blank=True, null=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)

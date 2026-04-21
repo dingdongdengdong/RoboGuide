@@ -351,3 +351,35 @@ class SearchResultSerializer(serializers.Serializer):
     category = serializers.CharField(required=False)
     tags = serializers.ListField(required=False)
     match_reason = serializers.CharField()
+
+
+class PartSerializer(serializers.ModelSerializer):
+    margin = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Part
+        fields = '__all__'
+
+    def get_margin(self, obj):
+        return f"{obj.margin:.1%}"
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    part_name = serializers.CharField(source='part.name', read_only=True)
+    line_total = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderItem
+        fields = ['part', 'part_name', 'qty', 'unit_price', 'line_total']
+
+    def get_line_total(self, obj):
+        return obj.line_total
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    items = OrderItemSerializer(many=True)
+    user_username = serializers.CharField(source='user.username', read_only=True)
+
+    class Meta:
+        model = Order
+        fields = '__all__'
