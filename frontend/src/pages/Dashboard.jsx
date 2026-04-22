@@ -3,7 +3,7 @@ import { useGame } from '../context/GameContext';
 import { useState, useEffect } from 'react';
 import { api } from '../api';
 import Heatmap from '../components/Heatmap';
-import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight, TreePine, Map, Briefcase, DollarSign } from 'lucide-react';
+import { Target, BookOpen, Zap, Flame, Clock, TrendingUp, Trophy, Star, Calendar, ChevronRight, TreePine, Map, Briefcase, DollarSign, Activity } from 'lucide-react';
 
 const diffColors = {
   beginner: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
@@ -14,7 +14,14 @@ const diffColors = {
 };
 
 export default function Dashboard() {
-  const { profile, dashboard, dailyChallenge, stats, topics } = useGame();\n  const [recommendations, setRecommendations] = useState([]);\n\n  useEffect(() => {\n    api.getRecommendations().then(setRecommendations).catch(() => {});\n  }, []);\n\n  if (!dashboard) return null;
+  const { profile, dashboard, dailyChallenge, stats, topics } = useGame();
+  const [recommendations, setRecommendations] = useState([]);
+
+  useEffect(() => {
+    api.getRecommendations().then(setRecommendations).catch(() => {});
+  }, []);
+
+  if (!dashboard) return null;
 
   const { streak, activity_heatmap, topic_progress, solved_by_difficulty, recent_submissions } = dashboard;
 
@@ -220,27 +227,34 @@ export default function Dashboard() {
     </div>
 
     {/* Recommendations */}
-    {recommendations.length > 0 && (
+{recommendations.length > 0 && (
+        <div className="bg-dark-800 border border-dark-600/30 rounded-2xl p-6 mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp className="w-5 h-5 text-accent-purple" />
+            <h3 className="text-lg font-bold text-white">Recommended for You</h3>
+          </div>
+          <div className="space-y-3 max-h-72 overflow-y-auto">
+            {recommendations.map((rec, i) => (
+              <Link 
+                key={i}
+                to={`/problems/${rec.slug || rec.id}` || '#'}
+                className="block p-3 rounded-xl bg-dark-700/30 border border-dark-600/20 hover:bg-dark-600/30 transition-all"
+              >
+                <div className="font-medium text-white mb-1 line-clamp-2">{rec.title}</div>
+                <div className="text-xs text-gray-400 capitalize">{rec.type || rec.category}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="bg-dark-800 border border-dark-600/30 rounded-2xl p-6 mb-8">
         <div className="flex items-center gap-2 mb-4">
-          <TrendingUp className="w-5 h-5 text-accent-purple" />
-          <h3 className="text-lg font-bold text-white">Recommended for You</h3>
+          <Activity className="w-5 h-5 text-accent-gold" />
+          <h3 className="text-lg font-bold text-white"></h3>
         </div>
-        <div className="space-y-3 max-h-72 overflow-y-auto">
-          {recommendations.map((rec, i) => (
-            <Link 
-              key={i}
-              to={`/problems/${rec.slug || rec.id}` || '#'}
-              className="block p-3 rounded-xl bg-dark-700/30 border border-dark-600/20 hover:bg-dark-600/30 transition-all"
-            >
-              <div className="font-medium text-white mb-1 line-clamp-2">{rec.title}</div>
-              <div className="text-xs text-gray-400 capitalize">{rec.type || rec.category}</div>
-            </Link>
-          ))}
-        </div>
-      </div>
-    )}
 
+      </div>
     {/* Quick Actions */}<div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <QuickActionCard to="/problems" icon={BookOpen} label="Problem Library" desc={`${totalProblems} problems`} color="cyan" />
         <QuickActionCard to="/study-plans" icon={Target} label="Study Plans" desc="3 guided paths" color="purple" />

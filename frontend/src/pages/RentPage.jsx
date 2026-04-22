@@ -60,7 +60,7 @@ export default function RentPage() {
           <CreditCard className="w-16 h-16 text-accent-cyan mx-auto mb-6" />
           <h2 className="text-2xl font-bold mb-4">Checkout</h2>
           <p className="text-gray-400 mb-8">Proceed to payment for {parts.find(p => p.id === selectedPart)?.name}</p>
-          <Link to="/rent/checkout" className="inline-flex items-center gap-2 bg-emerald-500 text-dark-900 font-bold py-3 px-8 rounded-xl hover:bg-emerald-600 transition-all">
+          <Link to={`/rent/checkout?partId=${selectedPart}&quantity=1`} className="inline-flex items-center gap-2 bg-emerald-500 text-dark-900 font-bold py-3 px-8 rounded-xl hover:bg-emerald-600 transition-all">
             Pay & Confirm Rental
           </Link>
         </div>

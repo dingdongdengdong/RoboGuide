@@ -25,7 +25,10 @@ export default function Navbar() {
     { label: 'Study Plans', href: '/study-plans', icon: Map },
     { label: 'Resources', href: '/resources', icon: Zap },
     { label: 'Community', href: '/community', icon: MessageSquare },
-    { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },\n    { label: 'Parts', href: '/parts', icon: Package },\n    { label: 'Repair', href: '/repair', icon: Wrench },\n  ];
+    { label: 'Leaderboard', href: '/leaderboard', icon: BarChart3 },
+    { label: 'Parts', href: '/parts', icon: Box },
+    { label: 'Repair', href: '/repair', icon: Wrench },
+  ];
 
   const handleSearch = (e) => {
     e.preventDefault();

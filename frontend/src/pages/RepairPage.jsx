@@ -23,8 +23,8 @@ export default function RepairPage() {
           <Clock className="w-5 h-5 text-emerald-400 inline mr-2" />
           <span className="text-emerald-400 font-medium">Typical turnaround: 3-5 business days</span>
         </div>
-        <Link to="/" className="mt-8 inline-block bg-accent-cyan text-dark-900 font-bold py-3 px-8 rounded-xl hover:bg-accent-cyan/90">
-          Back to Dashboard
+        <Link to={`/repair/status/stub-${Date.now()}`} className="mt-8 inline-block bg-accent-cyan text-dark-900 font-bold py-3 px-8 rounded-xl hover:bg-accent-cyan/90">
+          Track Repair Status
         </Link>
       </div>
     );

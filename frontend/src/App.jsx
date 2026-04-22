@@ -14,7 +14,17 @@ import SkillTreePage from './pages/SkillTreePage';
 import Profile from './pages/Profile';
 import PublicPortfolio from './pages/PublicPortfolio';
 import RentPage from './pages/RentPage';
-import RepairPage from './pages/RepairPage';\n\nimport PartsCatalog from './pages/PartsCatalog';\nimport Cart from './pages/Cart';\nimport Checkout from './pages/Checkout';\nimport RepairIntake from './pages/RepairIntake';\nimport RepairStatus from './pages/RepairStatus';\n
+import RepairPage from './pages/RepairPage';
+import CheckoutPage from './pages/CheckoutPage';
+import RepairStatusPage from './pages/RepairStatusPage';
+import PartsCatalog from './pages/PartsCatalog';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import RepairIntake from './pages/RepairIntake';
+import RepairStatus from './pages/RepairStatus';
+import CustomerServices from './pages/CustomerServices';
+import AdminDashboard from './pages/AdminDashboard';
+
 function App() {
   const { loading } = useGame();
 
